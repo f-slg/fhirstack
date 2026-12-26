@@ -1,0 +1,90 @@
+name: Independent exact candidate integration matrix
+on:
+  push:
+    branches: [experimental-candidate-matrix]
+    paths: ['.github/workflows/candidate-matrix-once.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: fhirstack-candidate-matrix
+  cancel-in-progress: true
+jobs:
+  lane-a:
+    if: github.repository == 'f-slg/fhirstack' && github.ref == 'refs/heads/experimental-candidate-matrix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact candidate lane A
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install.packages(c("remotes", "DBI", "RSQLite"))
+          remotes::install_github("f-slg/fhirviews@672ada20e29a878cd34ea05a5efcc4d6674c1f09", upgrade = "never")
+          remotes::install_github("f-slg/fhircore@44a44446e4394f3479cfeb49c63d64090505b1aa", upgrade = "never")
+          remotes::install_github("f-slg/fhirbuild@0b63846e376386d972b1b949d51a46e2ad242637", upgrade = "never")
+          remotes::install_github("f-slg/fhiretl@182bf872ccfc0873a0d487384e7444d93c758f78", upgrade = "never")
+          stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", ".")) == 0L)
+      - name: Scoped identities, mixed R4 graph, bounded ETL and reconciliation
+        shell: bash
+        run: FHIRSTACK_CANDIDATE_MATRIX=true Rscript benchmarks/candidate-matrix.R A
+  lane-b:
+    if: github.repository == 'f-slg/fhirstack' && github.ref == 'refs/heads/experimental-candidate-matrix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact candidate lane B
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install.packages("remotes")
+          remotes::install_github("f-slg/fhirviews@672ada20e29a878cd34ea05a5efcc4d6674c1f09", upgrade = "never")
+          remotes::install_github("f-slg/fhircore@f6ba4d1fa2f8c6d10eb9d6bae46d33879b669fb8", upgrade = "never")
+          remotes::install_github("f-slg/fhirbuild@b9336e8c866d26e28945c5294760065b5d10bef8", upgrade = "never")
+          stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", ".")) == 0L)
+      - uses: actions/checkout@v4
+        with:
+          repository: f-slg/fhircore
+          ref: f6ba4d1fa2f8c6d10eb9d6bae46d33879b669fb8
+          path: .core-model
+          persist-credentials: false
+      - name: Replay exact official R4/R5 archive metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .core-model rev-parse HEAD)" = f6ba4d1fa2f8c6d10eb9d6bae46d33879b669fb8
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          fetch_model() {
+            local name="$1" version="$2" sha="$3" label="$4"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 4 --max-time 180 --max-filesize 104857600 --header 'FHIR-Package-Download: tarball' --output "$work/$label.tgz" "https://packages2.fhir.org/packages/$name/$version"
+            echo "$sha  $work/$label.tgz" | sha256sum --check -
+            mkdir "$work/$label"
+            python3 - "$work/$label.tgz" "$work/$label" <<'PY'
+          import importlib.util
+          import pathlib
+          import sys
+          spec = importlib.util.spec_from_file_location("pinned_inventory", ".core-model/tools/model_inventory.py")
+          audit = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(audit)
+          audit.extract_selected(pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]))
+          PY
+          }
+          fetch_model hl7.fhir.r4.core 4.0.1 b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091 r4
+          fetch_model hl7.fhir.r5.core 5.0.0 74b27cd1bfce9e80eaceac431edf230b0945a443564fbf5512f82e5fa50a80d4 r5
+          FHIRSTACK_CANDIDATE_MATRIX=true Rscript benchmarks/candidate-matrix.R B "$work/r4" "$work/r5"
