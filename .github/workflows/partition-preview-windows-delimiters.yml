@@ -1,0 +1,54 @@
+name: Diagnose Windows raw partition record delimiters
+on:
+  push:
+    branches: [qa/partition-preview-windows-delimiters]
+    paths: ['benchmarks/partition-preview-windows-delimiters.R','.github/workflows/partition-preview-windows-delimiters.yml']
+permissions:
+  contents: read
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PARTITION_PORTABLE_QA: 'true'
+      _R_CHECK_CRAN_INCOMING_REMOTE_: 'false'
+      _R_CHECK_FORCE_SUGGESTS_: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Verify runtime files unchanged from exact candidate and runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code a86ca5073dc1b1925d4b5d29b2594ec873b201b6 HEAD -- R man DESCRIPTION NAMESPACE tests inst .Rbuildignore
+          Rscript -e 'cat(R.version.string,R.version$platform,"\n"); if(Sys.info()[["sysname"]]=="Darwin") stopifnot(grepl("aarch64",R.version$platform))'
+      - name: Install exact reviewed development dependencies
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2"),dependencies=NA)
+          pins <- c(fhirviews="8c5f4805699398f66080965fe4de7cf87510d8de",fhircore="445b4055b0412a659acb28b5ea611d4a5f8111d2",fhirbuild="061667b193224362cc84d54461fe465e9e81d385",fhiretl="578397be5cc9244f49a06e347573ab5b06a74740")
+          for(p in names(pins)){
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[p]),dependencies=NA,upgrade="never",build_vignettes=FALSE)
+            d<-packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+            cat("PIN",p,d$Version,d$RemoteSha,"\n")
+          }
+      - name: Build unchanged candidate and instrument raw record delimiters
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD build --no-build-vignettes .
+          R CMD INSTALL fhirstack_0.1.0.9000.tar.gz
+          Rscript --vanilla benchmarks/partition-preview-windows-delimiters.R
