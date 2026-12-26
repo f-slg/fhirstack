@@ -1,0 +1,16 @@
+# Portable serial partition preview — observed Windows/macOS evidence
+
+[CI 52019792365](https://github.com/f-slg/fhirstack/actions/runs/52019792365), QA-only commit `601fbf7ad130b06cfb7cea4b451f7a929800f268`, exact runtime candidate `a86ca5073dc1b1925d4b5d29b2594ec873b201b6` fhirstack 0.1.0.9000. Runtime files verified unchanged before build. Two jobs both green, first attempt: Windows x86_64 R4.6.2 UCRT job160841228939 and macOS ARM aarch64 R4.6.2 job160841229266. Each built ordinary source and passed `R CMD check --no-manual --no-vignettes` Status OK, 0E/0W/0N. Recorded exact dependencies views8c5f4805699398f66080965fe4de7cf87510d8de, core445b4055b0412a659acb28b5ea611d4a5f8111d2, build061667b193224362cc84d54461fe465e9e81d385, ETL578397be5cc9244f49a06e347573ab5b06a74740; same reviewed development lane as Linux partition API.
+
+Both platforms: same 9 fictional families / 3 ordered partitions / 18 resources / 9 closed literal references. Serial repeated twice, exact wire, manifest and identities within platform; strict parsing checks ordered identity keys and decimal lexeme 12.00, independent aggregate wire and manifest fingerprint recomputation. Ten observed explicit redacted refusal checks (global duplicate, cross-partition, dangling reference, explicit two-worker dry-run and run, mismatched supplied pins, per-partition and total row limits, input byte limit, expanded output byte limit). No partial result or temp residue observed. No actual fork workers on either unsupported platform; no automatic silent fallback. Default serial safe path is demonstrated. No Linux network namespace claim for Windows/macOS; tests use only local synthetic fixture and packages. No real data or external service use.
+
+**Cross-platform wire caveat:** observed per-platform raw bytes and corresponding manifest hashes are **different**. Raw wire SHA records exact bytes, not only normalized logical resources.
+
+| Platform | Raw bytes | Wire SHA-256 | Manifest SHA-256 |
+|---|---:|---|---|
+| Windows | 2052 | `36f85b3426960b161d476ddc22709b4aff603798448471e7b97b1168330a4b63` | `213030c61b4417412fa49d10da0a50f5b204f2dececcc2737ecf57c2e12cb731` |
+| macOS ARM | 2034 | `a588f691950c7e0846e0629ee81b0c50b1c89ebcd29200cd6946eff420431951` | `9f26f60a869d5f146339555f2a54ce7af9c8ec20467351ac096c12998d792bab` |
+
+The difference is exactly one byte per 18 NDJSON lines, consistent with Windows CRLF vs Unix LF; no direct newline measurement was captured, so this is a hypothesis, not established cause. Both runs passed independent per-platform exact hashes and strict identity/lexical controls; cross-platform wire hash equality is **not** established. Do not alter current runtime or reinterpret archive hashes. Future separate controlled tests could verify line terminators and define a platform-independent canonical wire mode explicitly (without silently changing existing exact-wire semantics).
+
+Previously [Linux partition API serial/two-worker proof](https://github.com/f-slg/fhirstack/blob/4215944bab6c2da800d9b97e23e4ada3f71e1ed7/benchmarks/PARTITION-API-OBSERVED.md) remains exact to its own platform and scope. No runtime, main, stable freeze, CRAN, release or clinical certification change.
