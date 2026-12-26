@@ -1,0 +1,61 @@
+name: Opt-in R4 catalogue candidate
+on:
+  pull_request:
+    paths: ['benchmarks/core-candidate.R', '.github/workflows/core-candidate-r4.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fhirstack-candidate-r4-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidate-r4:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'institutional-synthetic-scale-gate')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install isolated candidate and stable companions
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install.packages(c("remotes", "DBI", "RSQLite"))
+          remotes::install_version("fhirviews", version = "0.5.1", upgrade = "never")
+          remotes::install_github("f-slg/fhirbuild@e844fce036fe97e4e27c83409303726e1787db97", upgrade = "never")
+          remotes::install_github("f-slg/fhiretl@1b133866718fd2360b0523b0f95a341c8f176661", upgrade = "never")
+          remotes::install_github("f-slg/fhircore@efab263b806be621404039ac9ac277be4fe634db", upgrade = "never")
+          stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", ".")) == 0L)
+      - uses: actions/checkout@v4
+        with:
+          repository: f-slg/fhircore
+          ref: efab263b806be621404039ac9ac277be4fe634db
+          path: .core-candidate
+          persist-credentials: false
+      - name: Retrieve exact public R4 model and run synthetic integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .core-candidate rev-parse HEAD)" = efab263b806be621404039ac9ac277be4fe634db
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 4 --max-time 180 --max-filesize 104857600 --header 'FHIR-Package-Download: tarball' --output "$work/package.tgz" "https://packages2.fhir.org/packages/hl7.fhir.r4.core/4.0.1"
+          echo "b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091  $work/package.tgz" | sha256sum --check -
+          mkdir "$work/package"
+          python3 - "$work" <<'PY'
+          import importlib.util
+          import pathlib
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          spec = importlib.util.spec_from_file_location("pinned_inventory", ".core-candidate/tools/model_inventory.py")
+          audit = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(audit)
+          audit.extract_selected(root / "package.tgz", root / "package")
+          PY
+          FHIRSTACK_CORE_CANDIDATE=true Rscript benchmarks/core-candidate.R "$work/package" sha256:610c62e18e2a4b1fc332da171113c4a1556c9a64e3320711bc09bfb1e91a8245

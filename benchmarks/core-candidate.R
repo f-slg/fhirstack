@@ -4,7 +4,7 @@ args <- commandArgs(trailingOnly = TRUE)
 if (!identical(Sys.getenv("FHIRSTACK_CORE_CANDIDATE"), "true") || length(args) != 2L) {
   stop("Set FHIRSTACK_CORE_CANDIDATE=true and supply an extracted R4 model directory and reviewed manifest fingerprint.")
 }
-candidate_sha <- "3b19af8cdeafd48001166a2b4a89973fabe3b674"
+candidate_sha <- "efab263b806be621404039ac9ac277be4fe634db"
 known_manifest <- "sha256:610c62e18e2a4b1fc332da171113c4a1556c9a64e3320711bc09bfb1e91a8245"
 version <- "4.0.1"
 if (!identical(args[[2L]], known_manifest)) stop("Candidate fingerprint differs from the reviewed CI observation.")
@@ -23,6 +23,10 @@ stopifnot(identical(catalog$version, version),
           catalog$counts[["row_resource"]] == 143L,
           catalog$counts[["special_payload"]] == 3L,
           !catalog$conformance)
+expected <- fhircore::core_observed_model_catalog(version)
+fhircore::core_assert_model_inventory(catalog, expected$resource_type[!expected$abstract])
+stopifnot(identical(catalog$catalog[, c("resource_type", "abstract", "category")],
+                    expected[, c("resource_type", "abstract", "category")]))
 patient <- catalog$catalog[catalog$catalog$resource_type == "Patient", , drop = FALSE]
 stopifnot(nrow(patient) == 1L, !patient$abstract,
           identical(patient$category, "row_resource"), patient$schema_available)
@@ -56,4 +60,6 @@ run <- function() {
             setequal(rows$id, ids))
 }
 run()
+print(catalog$counts)
+cat("Exact observed R4 inventory set and category classifications match; two distinct synthetic Patient identities and two SQLite rows; replay unchanged.\n")
 cat("Candidate R4 catalogue and 2-patient identity/SQLite gate PASS; no clinical conformance claim.\n")
