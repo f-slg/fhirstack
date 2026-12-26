@@ -1,0 +1,42 @@
+name: Bounded closed-family parallel QA
+on:
+  push:
+    branches: [qa/mixed-closed-family-parallel]
+    paths: ['benchmarks/mixed-closed-family-parallel.R', '.github/workflows/mixed-closed-family-parallel.yml']
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Pin dependencies before isolation
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          Rscript -e 'install.packages(c("remotes","digest","jsonlite","cli","httr2","rlang","V8"),dependencies=NA)'
+          Rscript -e 'for (p in c("fhirviews@8c5f4805699398f66080965fe4de7cf87510d8de","fhircore@af19c2e66c9910ada47d05b273dc464cea5b518f","fhirbuild@11549bb78e30a63043346b0c3baf1e825527ef5d")) remotes::install_github(paste0("f-slg/",p),dependencies=NA,upgrade="never")'
+      - name: Bounded synthetic lab with two local workers
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Runner $ImageOS $ImageVersion"
+          nproc; grep -E '^Cpus_allowed_list:' /proc/self/status
+          cat /sys/fs/cgroup/cpu.max || true
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/isolate.sh" <<'SH'
+          set -euo pipefail
+          host="$1"; user="$2"; uid="$3"; home="$4"; path="$5"; libs="$6"; script="$7"
+          [[ "$(readlink /proc/self/ns/net)" != "$host" ]]
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]]
+          [[ -z "$(ip -o route show)" && -z "$(ip -6 -o route show)" ]]
+          echo "NETNS_GATE distinct=TRUE lo_only=TRUE routes_empty=TRUE uid=$uid"
+          runuser -u "$user" -- env -i HOME="$home" PATH="$path" R_LIBS_USER="$libs" LANG=C.UTF-8 LC_ALL=C.UTF-8 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 QA_MIXED=true QA_HOST_NETNS="$host" QA_UID="$uid" bash -ec 'Rscript -e "invisible(parse(file=commandArgs(TRUE)[1]))" "$1"; Rscript "$1"' _ "$script"
+          SH
+          timeout 600s sudo unshare --net --fork -- bash "$work/isolate.sh" "$(readlink /proc/self/ns/net)" "$(id -un)" "$(id -u)" "$HOME" "$PATH" "$R_LIBS_USER" "$PWD/benchmarks/mixed-closed-family-parallel.R"
