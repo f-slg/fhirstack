@@ -96,9 +96,13 @@ run_case <- function(n, seed = 20261226L, batch = 1000L) {
     FALSE
   }, error = function(e) {
     # The pinned fhirviews constructor rejects same-table duplicates first.
+    cat("DUPLICATE_CONDITION ", paste(class(e),collapse="/"), " field=", if(is.null(e$campo)) "" else e$campo,
+        " row=",if(is.null(e$fila)) "" else e$fila," message=",conditionMessage(e),"\n",sep="")
     inherits(e, "fhirbuild_identity_error") ||
       (inherits(e, "fhirviews_error_mapeo") && identical(e$campo, "id") &&
-         grepl("unico", conditionMessage(e), fixed = TRUE))
+        identical(e$fila, 2L) &&
+        (grepl("Cada fila debe producir un id no vacio y unico",conditionMessage(e),fixed=TRUE) ||
+         grepl("Each row must produce a unique, non-empty id",conditionMessage(e),fixed=TRUE)))
   })
   check(duplicate_rejected, "Duplicate source identities were not rejected.")
   cross_source_rejected <- tryCatch({
