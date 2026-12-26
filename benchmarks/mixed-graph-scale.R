@@ -130,7 +130,7 @@ run <- function() {
     c("immunization","encounter_ref","encounter","Encounter/"),c("diagnosticreport","patient_ref","patient","Patient/"),
     c("diagnosticreport","encounter_ref","encounter","Encounter/"),c("diagnosticreport","obs_ref","observation","Observation/"))
   compare <- identical(Sys.getenv("QA_COMPARE_INTEGRITY"),"true")
-  stopifnot(!compare || N==10000L)
+  stopifnot(if(N==10000L) compare else identical(Sys.getenv("QA_COMPARE_INTEGRITY"),"false"))
   old_sql <- function(a) sprintf("SELECT COUNT(*) AS orphan FROM demo_%s a LEFT JOIN demo_%s b ON a.%s='%s'||b.id WHERE b.id IS NULL",a[1],a[3],a[2],a[4])
   new_sql <- function(a) sprintf("SELECT COUNT(*) AS orphan FROM demo_%s a LEFT JOIN demo_ref_%s b ON a.%s=b.full_key WHERE b.full_key IS NULL",a[1],a[3],a[2])
   old_time <- NA_real_

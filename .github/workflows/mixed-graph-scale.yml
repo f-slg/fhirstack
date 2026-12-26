@@ -30,7 +30,7 @@ jobs:
           export QA_MIXED=true QA_HOST_NETNS="$(readlink /proc/self/ns/net)" QA_UID="$(id -u)"
           echo "Runner $ImageOS $ImageVersion"
           run_size() {
-            timeout "$2" /usr/bin/time -v sudo --preserve-env=PATH,R_LIBS_USER,QA_MIXED,QA_HOST_NETNS,QA_UID,QA_COMPARE_INTEGRITY unshare --net -- sudo -u "$(id -un)" --preserve-env=PATH,R_LIBS_USER,QA_MIXED,QA_HOST_NETNS,QA_UID Rscript benchmarks/mixed-graph-scale.R "$1" "$work/$1.json"
+            timeout "$2" /usr/bin/time -v sudo --preserve-env=PATH,R_LIBS_USER,QA_MIXED,QA_HOST_NETNS,QA_UID,QA_COMPARE_INTEGRITY unshare --net -- sudo -u "$(id -un)" --preserve-env=PATH,R_LIBS_USER,QA_MIXED,QA_HOST_NETNS,QA_UID,QA_COMPARE_INTEGRITY Rscript benchmarks/mixed-graph-scale.R "$1" "$work/$1.json"
           }
           export QA_COMPARE_INTEGRITY=true
           run_size 10000 180s
@@ -43,6 +43,7 @@ jobs:
           x=json.load(open(sys.argv[1]))
           avail=int(next(l.split()[1] for l in open('/proc/meminfo') if l.startswith('MemAvailable:')))
           # Remove timed old SQL comparison from the observed integrity phase.
+          assert isinstance(x["old_sql_join_seconds"],(float,int)), "old SQL comparison missing; no 100k"
           sec=629.386+1.15*10*(max(x["integrity_seconds"]-x["old_sql_join_seconds"],0)+x["replay_seconds"])+30
           rss=x["process_peak_rss_kib"]*10
           print("INDEXED_100K_GATE estimated_seconds",sec,"linear_rss_kib",rss,"available_kib",avail)
