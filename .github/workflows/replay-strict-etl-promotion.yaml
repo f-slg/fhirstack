@@ -1,0 +1,77 @@
+name: independent strict ETL promotion replay
+on:
+  push:
+    branches: [qa/replay-strict-etl-promotion]
+    paths: ['tests/replay-strict-etl-promotion.R','tests/replay-strict-views-promotion.R','.github/workflows/replay-strict-etl-promotion.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: strict-etl-promotion-replay
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact proposed ETL chain and separate views opt-in reader
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        shell: Rscript {0}
+        run: |
+          install.packages(c("remotes","DBI","RSQLite","digest","jsonlite"))
+          pins <- c(fhirviews="672ada20e29a878cd34ea05a5efcc4d6674c1f09",fhircore="a93e04227ff6086804ff158f37e9ba713858b098",fhirbuild="5daf912fe55df48e7f20b7c8cda103540d83495c",fhiretl="28c54a7c30345c650e18927e180d521fd59e1a1d")
+          for (p in names(pins)) {
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[[p]]),
+              dependencies=NA,upgrade="never",build_vignettes=FALSE,auth_token=Sys.getenv("GITHUB_PAT"))
+            d <- utils::packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+          }
+          strictlib <- file.path(Sys.getenv("RUNNER_TEMP"),"views-strict-only")
+          dir.create(strictlib)
+          remotes::install_github("f-slg/fhirviews",ref="48e607453a0512864ef0a8245976af014c448962",
+            lib=strictlib,dependencies=FALSE,upgrade="never",build_vignettes=FALSE,
+            auth_token=Sys.getenv("GITHUB_PAT"))
+          d <- utils::packageDescription("fhirviews",lib.loc=strictlib)
+          stopifnot(identical(d$RemoteSha,"48e607453a0512864ef0a8245976af014c448962"))
+      - name: Parse both scripts and run lanes in independent no-egress processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          rscript="$(command -v Rscript)"
+          libs="$("$rscript" -e 'cat(paste(.libPaths(),collapse=":"))')"
+          "$rscript" --vanilla -e 'invisible(parse(file="tests/replay-strict-etl-promotion.R")); invisible(parse(file="tests/replay-strict-views-promotion.R")); cat("PARSE PASS\\n")'
+          host_ns="$(readlink /proc/self/ns/net)"
+          qa_user="$(id -un)"
+          qa_uid="$(id -u)"
+          cat > "$RUNNER_TEMP/replay-netns.sh" <<'SH'
+          set -euo pipefail
+          host_ns="$1"; shift
+          user="$1"; shift
+          uid_expected="$1"; shift
+          home="$1"; shift
+          path="$1"; shift
+          libs="$1"; shift
+          rscript="$1"; shift
+          actual_ns="$(readlink /proc/self/ns/net)"
+          [[ "$actual_ns" != "$host_ns" ]] || exit 80
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]] || exit 81
+          [[ -z "$(ip -o route show)" ]] || exit 82
+          [[ -z "$(ip -6 -o route show)" ]] || exit 83
+          echo "NAMESPACE_NETWORK,distinct_inode,lo_only,no_IPv4_IPv6_routes"
+          runuser -u "$user" -- env -i HOME="$home" PATH="$path" R_LIBS_USER="$libs" R_LIBS_SITE="" LANG=C.UTF-8 LC_ALL=C.UTF-8 QA_NO_EGRESS=1 QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$uid_expected" "$rscript" --vanilla "$1"
+          SH
+          set +e
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/replay-netns.sh" "$host_ns" "$qa_user" "$qa_uid" "$HOME" "$PATH" "$libs" "$rscript" tests/replay-strict-etl-promotion.R
+          etl_status=$?
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/replay-netns.sh" "$host_ns" "$qa_user" "$qa_uid" "$HOME" "$PATH" "$RUNNER_TEMP/views-strict-only:$libs" "$rscript" tests/replay-strict-views-promotion.R
+          strict_status=$?
+          set -e
+          echo "LANE_EXIT,etl=$etl_status,strict=$strict_status"
+          [[ "$etl_status" == 0 && "$strict_status" == 0 ]]
