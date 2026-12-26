@@ -1,0 +1,103 @@
+name: Latest staged family coexistence regression
+on:
+  push:
+    branches: ['preflight/latest-family-coexistence']
+    paths: ['R/**','man/**','tests/**','NAMESPACE','DESCRIPTION','.github/workflows/latest-family-coexistence.yaml','benchmarks/latest-family-coexistence.R']
+permissions:
+  contents: read
+jobs:
+  release-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [ordinary, candidate]
+
+    env:
+      _R_CHECK_CRAN_INCOMING_REMOTE_: "false"
+      _R_CHECK_FORCE_SUGGESTS_: "true"
+      FHIRSTACK_RUN_INTEGRATION: "false"
+      CORE_SHA: a93e04227ff6086804ff158f37e9ba713858b098
+      BUILD_SHA: 5daf912fe55df48e7f20b7c8cda103540d83495c
+      ETL_SHA: 28c54a7c30345c650e18927e180d521fd59e1a1d
+      VIEW_SHA: 672ada20e29a878cd34ea05a5efcc4d6674c1f09
+      LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Stage build dependencies outside check
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libnode-dev
+          Rscript -e 'install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8"))'
+          if [ "$LANE" = ordinary ]; then
+            Rscript -e 'remotes::install_version("fhirviews",version="0.5.1",upgrade="never"); stopifnot(packageVersion("fhirviews")=="0.5.1")'
+          else
+            stage="$RUNNER_TEMP/fhirstack-candidate-view"
+            git init -q "$stage"
+            git -C "$stage" fetch --depth=1 https://github.com/f-slg/fhirviews.git "$VIEW_SHA"
+            git -C "$stage" checkout --detach FETCH_HEAD
+            test "$(git -C "$stage" rev-parse HEAD)" = "$VIEW_SHA"
+            R CMD INSTALL "$stage"
+            Rscript -e 'stopifnot(packageVersion("fhirviews")=="0.6.0.9000",is.null(packageDescription("fhirviews")$RemoteSha))'
+          fi
+      - name: Build ordinary source tarballs in dependency order and verify metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/fhirstack-release-chain"
+          mkdir "$stage"
+          for item in "fhircore:$CORE_SHA:0.1.0" "fhirbuild:$BUILD_SHA:0.2.0" "fhiretl:$ETL_SHA:0.2.0"; do
+            IFS=: read -r pkg sha version <<< "$item"
+            git init -q "$stage/$pkg"
+            git -C "$stage/$pkg" fetch --depth=1 "https://github.com/f-slg/$pkg.git" "$sha"
+            git -C "$stage/$pkg" checkout --detach FETCH_HEAD
+            test "$(git -C "$stage/$pkg" rev-parse HEAD)" = "$sha"
+            (cd "$stage"; R CMD build --no-build-vignettes "$pkg")
+            sha256sum "$stage/${pkg}_${version}.tar.gz"
+            R CMD INSTALL "$stage/${pkg}_${version}.tar.gz"
+            Rscript -e 'a<-commandArgs(TRUE); d<-packageDescription(a[1]); stopifnot(identical(d$Version,a[2]),is.null(d$RemoteSha)); cat("ORDINARY SOURCE",a[1],d$Version,"no RemoteSha\n")' "$pkg" "$version"
+          done
+          if [ "$LANE" = candidate ]; then exit 0; fi
+          export CORE_SOURCE="$stage/fhircore"
+          python3 - <<'PY'
+          import hashlib,os,pathlib,subprocess,sys
+          core=pathlib.Path(os.environ["CORE_SOURCE"])
+          sys.path.insert(0,str(core/"tools"))
+          from model_inventory import extract_selected
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"release-model-r4"
+          root.mkdir()
+          archive=root/"r4.tgz"
+          out=root/"definitions";out.mkdir()
+          subprocess.run(["curl","-fsSL","--max-time","120","--max-filesize",str(100*1024**2),"--proto","=https","--proto-redir","=https","-H","FHIR-Package-Download: tarball","https://packages2.fhir.org/packages/hl7.fhir.r4.core/4.0.1","-o",str(archive)],check=True)
+          with archive.open("rb") as f: digest=hashlib.file_digest(f,"sha256").hexdigest()
+          assert digest=="b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091"
+          print("Pinned R4 archive sha256",digest)
+          extract_selected(archive,out)
+          archive.unlink()
+          with open(os.environ["GITHUB_ENV"],"a") as f:f.write(f"FHIRSTACK_RELEASE_MODEL_R4={out}\n")
+          PY
+      - name: Build stack and local ordinary-release check
+        if: matrix.lane == 'ordinary'
+        shell: bash
+        run: |
+          set -euo pipefail
+          R --version
+          R CMD build .
+          test "$(du -k fhirstack_0.1.0.tar.gz | cut -f1)" -lt 1024
+          sha256sum fhirstack_0.1.0.tar.gz
+          R CMD check --as-cran --no-manual fhirstack_0.1.0.tar.gz
+          cat fhirstack.Rcheck/00check.log
+      - name: Independently verify local coexistence and fail-closed input behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$LANE" = ordinary ]; then R CMD INSTALL fhirstack_0.1.0.tar.gz; else R CMD INSTALL .; fi
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 LANE="$LANE" FHIRSTACK_RELEASE_MODEL_R4="${FHIRSTACK_RELEASE_MODEL_R4:-}" Rscript benchmarks/latest-family-coexistence.R
