@@ -1,0 +1,111 @@
+name: Windows integrated candidate with explicit native R bridge
+# Single explicit push on the named QA branch, exact coordinated pins.
+on:
+  push:
+    branches: ['qa/windows-native-integrated-candidate']
+    paths: ['.github/workflows/windows-native-candidate.yaml','benchmarks/windows-native-candidate.R']
+permissions:
+  contents: read
+jobs:
+  bounded:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      QA_VIEW_SHA: 8c5f4805699398f66080965fe4de7cf87510d8de
+      QA_CORE_SHA: af19c2e66c9910ada47d05b273dc464cea5b518f
+      QA_BUILD_SHA: b235239855e0c7a101f4dcd6d7298ef8d6f5812d
+      QA_ETL_SHA: b07a3085ea22d09f749ba41f4b1524056eaba839
+      QA_RUN: "true"
+      QA_ENABLE_WINDOWS_ADT: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Stage portable R binary dependencies and optional DuckDB
+        shell: Rscript {0}
+        run: |
+          pins <- Sys.getenv(c("QA_VIEW_SHA","QA_CORE_SHA","QA_BUILD_SHA","QA_ETL_SHA"))
+          stopifnot(all(grepl("^[0-9a-f]{40}$",pins)))
+          pkgs <- c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2","processx")
+          install.packages(pkgs,type="binary")
+          stopifnot(all(vapply(pkgs,requireNamespace,logical(1),quietly=TRUE)))
+          # Optional local file route, never compile a large engine from source.
+          tryCatch(install.packages("duckdb",type="binary"),error=function(e) message("Optional DuckDB unavailable."))
+          if(requireNamespace("duckdb",quietly=TRUE)) cat("Available DuckDB",as.character(packageVersion("duckdb")),"\n")
+          stopifnot(packageVersion("processx")=="3.10.0")
+          cat("Exact optional processx",as.character(packageVersion("processx")),"\n")
+          print(sessionInfo())
+      - name: Install exact four candidate dependencies with recorded Git metadata
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          pins <- c(fhirviews=Sys.getenv("QA_VIEW_SHA"),fhircore=Sys.getenv("QA_CORE_SHA"),fhirbuild=Sys.getenv("QA_BUILD_SHA"),fhiretl=Sys.getenv("QA_ETL_SHA"))
+          for (p in names(pins)) {
+            stopifnot(grepl("^[0-9a-f]{40}$",pins[[p]]))
+            remotes::install_github(paste0("f-slg/",p), ref=unname(pins[[p]]),dependencies=NA,upgrade="never",build_vignettes=FALSE,auth_token=Sys.getenv("GITHUB_PAT"))
+            d <- packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+            cat("Candidate",p,d$Version,d$RemoteSha,"\n")
+          }
+      - name: Stage exact public R4/R5 model archives before bounded QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          core="$RUNNER_TEMP/crossqa-core"
+          git init -q "$core"
+          git -C "$core" fetch --depth=1 https://github.com/f-slg/fhircore.git "$QA_CORE_SHA"
+          git -C "$core" checkout --detach FETCH_HEAD
+          test "$(git -C "$core" rev-parse HEAD)" = "$QA_CORE_SHA"
+          export CORE_SOURCE="$core"
+          python - <<'PY'
+          import csv,hashlib,os,pathlib,subprocess,sys
+          core=pathlib.Path(os.environ["CORE_SOURCE"])
+          sys.path.insert(0,str(core/"tools"))
+          from model_inventory import PACKAGES,extract_selected
+          approved={
+            "4.0.1":"b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091",
+            "5.0.0":"74b27cd1bfce9e80eaceac431edf230b0945a443564fbf5512f82e5fa50a80d4"}
+          with (core/"inst/extdata/model-observed-packages.csv").open(newline="") as f:
+            rows={r["version"]:r for r in csv.DictReader(f)}
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"crossqa-models"
+          root.mkdir()
+          for version,label in [("4.0.1","R4"),("5.0.0","R5")]:
+            assert rows[version]["archive_sha256"]==approved[version]
+            archive=root/(label+".tgz");out=root/label;out.mkdir()
+            subprocess.run(["curl","-fsSL","--max-time","120","--max-filesize",str(100*1024**2),"--proto","=https","--proto-redir","=https","-H","FHIR-Package-Download: tarball",f"https://packages2.fhir.org/packages/{PACKAGES[version]}/{version}","-o",str(archive)],check=True)
+            with archive.open("rb") as f: actual=hashlib.file_digest(f,"sha256").hexdigest()
+            assert actual==approved[version]
+            extract_selected(archive,out);archive.unlink()
+            print("STAGED",version,actual)
+            with open(os.environ["GITHUB_ENV"],"a") as f:f.write(f"QA_{label}_DIR={out.as_posix()}\n")
+          PY
+      - name: Explicitly opt-in locked Windows native executable build
+        if: env.QA_ENABLE_WINDOWS_ADT == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/windows-crossqa-build"
+          git init -q "$build"
+          git -C "$build" fetch --depth=1 https://github.com/f-slg/fhirbuild.git "$QA_BUILD_SHA"
+          git -C "$build" checkout --detach FETCH_HEAD
+          test "$(git -C "$build" rev-parse HEAD)" = "$QA_BUILD_SHA"
+          rustc --version --verbose
+          cargo build --locked --release --manifest-path "$build/rust/er7/Cargo.toml" --bin fhirbuild-er7
+          runner="$build/rust/er7/target/release/fhirbuild-er7.exe"
+          test -f "$runner"
+          sha="$(sha256sum "$runner" | cut -d' ' -f1)"
+          echo "Exact trusted runner observed sha256 $sha"
+          echo "QA_ADT_RUNNER=$runner" >> "$GITHUB_ENV"
+          echo "QA_ADT_RUNNER_SHA=$sha" >> "$GITHUB_ENV"
+      - name: Windows whole-family synthetic integration with ADT R bridge (no runtime service calls)
+        shell: Rscript {0}
+        run: |
+          source("benchmarks/windows-native-candidate.R",local=TRUE)
