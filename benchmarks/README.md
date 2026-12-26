@@ -24,3 +24,38 @@ these scales without observed successful logs. CI reports elapsed seconds
 per stage and GNU time maximum RSS (KiB, process-level, not per-case).
 The install step uses the network; benchmark execution itself does not.
 Output is aggregate metrics only; no large artifacts or resources uploaded.
+
+
+## Explicit fhircore catalogue candidate (not the baseline)
+
+The approved baseline continues to pin fhircore main `566d1e3`. The
+candidate script uses the immutable **draft** fhircore commit
+`3b19af8cdeafd48001166a2b4a89973fabe3b674`; it is not automatically installed
+or run. The candidate's [official model inventory R4 CI](https://github.com/f-slg/fhircore/actions/runs/51968849718)
+observed archive SHA-256
+`b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091`
+and selected model manifest
+`sha256:610c62e18e2a4b1fc332da171113c4a1556c9a64e3320711bc09bfb1e91a8245`.
+Those are observed discovery hashes, not independent publisher attestations.
+The candidate's overall R-CMD-check had a failure; do not deploy it.
+
+In a **separate isolated R library** with the exact baseline fhirviews,
+fhirbuild and fhiretl installed, deliberately install the candidate:
+```r
+remotes::install_github("f-slg/fhircore@3b19af8cdeafd48001166a2b4a89973fabe3b674", upgrade = "never")
+```
+Supply an independently reviewed extraction of the official R4 package
+`hl7.fhir.r4.core#4.0.1` containing flat `package.json` and
+`StructureDefinition-*.json` files. Do not download arbitrary unvalidated
+archives or extract paths, scripts, or links. The candidate provides a
+bounded extraction audit script at that exact commit in
+`tools/model_inventory.py`. The following command does not access a network:
+```sh
+FHIRSTACK_CORE_CANDIDATE=true Rscript benchmarks/core-candidate.R /path/to/reviewed/r4/package sha256:610c62e18e2a4b1fc332da171113c4a1556c9a64e3320711bc09bfb1e91a8245
+```
+The script explicitly gates R4 identity, verifies selected catalogue
+fingerprint and counts (146 concrete, 143 row resources, 3 special),
+checks Patient membership and the two-patient graph's core identities,
+and verifies SQLite extraction and replay. It never claims profile
+validation or conformance, and it does not support R6. This opt-in integration
+script is prepared but not executed by the stable baseline gate.
