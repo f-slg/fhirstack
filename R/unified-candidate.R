@@ -19,7 +19,12 @@ stack_unified_check <- function(strict=FALSE, capabilities=FALSE, lib.loc=.libPa
       !is.logical(capabilities)||length(capabilities)!=1L||is.na(capabilities))
     stop("strict and capabilities must be TRUE or FALSE.",call.=FALSE)
   m <- stack_unified_manifest()
-  meta <- stats::setNames(lapply(m$package,.stack_metadata,lib.loc=lib.loc),m$package)
+  # read.dcf can attach field-name attributes to scalar values. Normalize
+  # these attributes only, retaining every exact version/repository/SHA check.
+  meta <- stats::setNames(lapply(m$package,function(p) {
+    x <- .stack_metadata(p,lib.loc)
+    if (is.null(x)) NULL else lapply(x,unname)
+  }),m$package)
   s <- .stack_assess(m,meta)
   ready <- all(s$ready)
   capability_ready <- FALSE
