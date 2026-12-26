@@ -178,6 +178,8 @@ La [unión final de fixtures HAPI](https://github.com/f-slg/fhirviews/blob/cd703
 
 La [prueba independiente de grafos R4 de fhirbuild](https://github.com/f-slg/fhirbuild/actions/runs/51985124497) aceptó 141/143 tipos ordinarios y 145/147 fixtures; sólo 53 tipos tuvieron al menos un grafo cerrado (55 fixtures cerrados, 90 aceptados con referencias externas/faltantes). ServiceRequest y Task fueron rechazados por una referencia contenida no soportada. Los ensayos ETL independientes de [R4B/R5](https://github.com/f-slg/fhiretl/actions/runs/51984352544) y [DSTU2/STU3/R6 snapshot](https://github.com/f-slg/fhiretl/actions/runs/51984841511) aprobaron dos Patient y dos Observation por versión; no demuestran todos los recursos ni conversión. [Matriz final de evidencia, JSON/CSV](https://github.com/f-slg/fhirstack/tree/cd0716c5c342c41cc0b8c86b6683b1d60096aa9b/benchmarks/evidence/r4-agreement-51983323412).
 
+La [regresión independiente de referencias históricas](https://github.com/f-slg/fhirbuild/actions/runs/51986269889) en `a3ac3b0311922ff3301fd0f444bc62e077e35b02` aceptó **143/143 tipos ordinarios y 147/147 fixtures**, aún sólo 53 tipos con al menos un grafo cerrado (55 fixtures cerrados, 92 con referencias faltantes/externas). ServiceRequest y Task conservan history_missing y pasan sólo con allow_external explícito, no con política cerrada. La [matriz estática de seguimiento](https://github.com/f-slg/fhirstack/blob/238c65138dd206a1dd29c33c982257a1218d17d7/benchmarks/evidence/r4-agreement-51983323412/HISTORY-GRAPH-FOLLOWUP.md) conserva resultados y procedencia previos. No es una nueva ejecución unificada; HAPI sigue 145/146, Parameters sin fixture aceptado.
+
 El ensayo independiente de [fhirbuild, 776 tipos/release](https://github.com/f-slg/fhirbuild/actions/runs/51983465448) coincide en todos los 146 concretos R4. Las pruebas ID-only de construcción tabular aceptaron 32 y rechazaron 111 por campos/grafo requeridos, más tres casos especiales. No representan 111 tipos imposibles de construir ni validación clínica. [CSV complementario](https://github.com/f-slg/fhirstack/tree/205c351dab066d08123f44375b8b63d1b616aa44/benchmarks/evidence/r4-agreement-51983323412).
 Los conectores DBI/Mongo/JDBC, versiones FHIR adicionales, HL7 v2/CDA y
 componentes nativos requieren evidencia propia e integración con los mismos
@@ -220,6 +222,8 @@ ni servidores gubernamentales en las pruebas públicas. Consulte la
 [lista de preparación institucional](INSTITUTIONAL-READINESS.md).
 
 ## Preparación CRAN y siguientes pasos
+
+El [PR #18 unificado de ETL](https://github.com/f-slg/fhiretl/pull/18) y [preflight propuesta 0.2.0](https://github.com/f-slg/fhiretl/tree/preflight/cran-fhiretl-0.2.0) son candidatos posteriores, no versiones publicadas. Sigue el orden de dependencias: corrección fhirviews, fhircore, fhirbuild compatible, fhiretl compatible y fhirstack tras pruebas finales.
 
 La rama [preflight propuesta 0.1.0](https://github.com/f-slg/fhirstack/blob/699cf023ba1786daedeb73d8ea27b34297455ed5/cran-comments.md)
 superó `R CMD build` y `R CMD check --as-cran --no-manual` en R-devel local:

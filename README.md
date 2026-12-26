@@ -314,6 +314,8 @@ The independent [fhirbuild modern model probe matrix](https://github.com/f-slg/f
 
 An independent [full-domain R4 graph coverage test](https://github.com/f-slg/fhirbuild/actions/runs/51985124497) at code `69b219edd550fc701ae69f14a1665c571d9f52fe` used richer fixtures: **141/143 ordinary resource types** accepted, 145/147 fixtures accepted, 53 types with at least one closed graph (55 closed fixtures). Another 90 accepted fixtures had missing/external references; they are not closed graphs. ServiceRequest and Task failed at an unsupported contained-reference path. The [exact per-type source CSV](https://github.com/f-slg/fhirbuild/blob/3408604f2dd2aabcb362f03edc247b467fd5d94d/docs/evidence/r4-domain-graph-types.csv) is distinct from the ID-only probes and from the earlier unified candidate package.
 
+A later independent [historical-reference regression](https://github.com/f-slg/fhirbuild/actions/runs/51986269889) at `a3ac3b0311922ff3301fd0f444bc62e077e35b02` accepted **143/143 ordinary types and 147/147 fixtures**; 53 types still have at least one closed graph (55 closed fixtures; 92 accepted with missing/external references). ServiceRequest and Task retain history_missing and pass only explicit allow_external, not closed policy. The [static follow-up matrix](https://github.com/f-slg/fhirstack/blob/238c65138dd206a1dd29c33c982257a1218d17d7/benchmarks/evidence/r4-agreement-51983323412/HISTORY-GRAPH-FOLLOWUP.md) preserves the earlier results and exact provenance. This was not a new unified candidate run; HAPI remains 145/146 and Parameters has no accepted fixture.
+
 Separate ETL [R4B/R5 structural preview](https://github.com/f-slg/fhiretl/actions/runs/51984352544) and [DSTU2/STU3/R6-snapshot structural preview](https://github.com/f-slg/fhiretl/actions/runs/51984841511) gates each passed release-specific two-Patient/two-Observation examples, scoped replay, bounds and rejection. They do not establish all-resource support or conversion across these releases; R6 is explicitly a snapshot experiment.
 
 For source-engine experiments, see the separate
@@ -409,6 +411,8 @@ benchmark and candidate scripts are excluded from the R package tarball.
   merely because their CI is green.
 
 ## 9. CRAN preparation and roadmap
+
+ETL [unified draft PR #18](https://github.com/f-slg/fhiretl/pull/18) and [proposed 0.2.0 preflight](https://github.com/f-slg/fhiretl/tree/preflight/cran-fhiretl-0.2.0) are later candidates, not published releases. The dependency order remains fhirviews correction, fhircore, compatible fhirbuild, compatible fhiretl, then fhirstack after final integration and release checks.
 
 A separate [proposed 0.1.0 preflight](https://github.com/f-slg/fhirstack/blob/699cf023ba1786daedeb73d8ea27b34297455ed5/cran-comments.md)
 passed `R CMD build` and local R-devel `R CMD check --as-cran --no-manual`
