@@ -58,3 +58,9 @@ if (identical(Sys.getenv("FHIRSTACK_RUN_INTEGRATION"), "true")) {
 # Exercise installed DESCRIPTION parsing as well as simulated metadata.
 self <- fhirstack:::.stack_metadata("fhirstack", .libPaths())
 stopifnot(identical(self$package, "fhirstack"), identical(self$version, "0.0.0.9000"))
+
+# DCF matrix indexing and callers may preserve scalar names. Compare values.
+named <- meta
+named$fhirviews$package <- c(Package = "fhirviews")
+named$fhirviews$version <- c(Version = "0.5.1")
+stopifnot(fhirstack:::.stack_assess(m, named)$ready[[1L]])

@@ -29,7 +29,7 @@ stack_manifest <- function() {
   field <- function(name) {
     if (!name %in% colnames(metadata)) return(NA_character_)
     val <- metadata[1L, name]
-    if (is.na(val) || !nzchar(trimws(val))) NA_character_ else trimws(val)
+    if (is.na(val) || !nzchar(trimws(val))) NA_character_ else unname(trimws(val))
   }
   list(package = field("Package"), version = field("Version"),
        sha = field("RemoteSha"), owner = field("RemoteUsername"),
@@ -40,7 +40,7 @@ stack_manifest <- function() {
   val <- metadata[[field]]
   if (!is.character(val) || length(val) != 1L || is.na(val) ||
       !nzchar(trimws(val))) return(NA_character_)
-  trimws(val)
+  unname(trimws(val))
 }
 
 .stack_assess <- function(manifest, metadata) {
