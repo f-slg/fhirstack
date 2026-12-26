@@ -1,0 +1,49 @@
+name: Helios complementary R4 interoperability
+on:
+  pull_request:
+    paths: ['tools/helios/**', 'docs/HELIOS-COMPLEMENTARY.md', '.github/workflows/helios-complementary.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: helios-complementary-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/helios-complementary-r4')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      R_KEEP_PKG_SOURCE: 'yes'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact public client and ETL sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$(mktemp -d)"
+          trap 'rm -rf "$src"' EXIT
+          fetch() {
+            local repo="$1" sha="$2"
+            git init -q "$src/$repo"
+            git -C "$src/$repo" remote add origin "https://github.com/f-slg/$repo.git"
+            git -C "$src/$repo" -c credential.helper= fetch --depth=1 origin "$sha"
+            git -C "$src/$repo" checkout --detach FETCH_HEAD
+            test "$(git -C "$src/$repo" rev-parse HEAD)" = "$sha"
+            echo "Verified $repo source $sha"
+          }
+          fetch fhirviews 364106e780db7719f5d8e84be09b21ceddd60be9
+          fetch fhiretl 1b133866718fd2360b0523b0f95a341c8f176661
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","DBI","digest","RSQLite")); stopifnot(all(vapply(c("cli","httr2","jsonlite","rlang","V8","DBI","digest","RSQLite"), requireNamespace, logical(1), quietly=TRUE)))'
+          R CMD INSTALL "$src/fhirviews"
+          R CMD INSTALL "$src/fhiretl"
+          Rscript -e 'stopifnot(as.character(packageVersion("fhirviews"))=="0.6.0",as.character(packageVersion("fhiretl"))=="0.0.0.9000")'
+      - name: Gate on exact isolated Helios server and run synthetic comparison
+        shell: bash
+        run: bash tools/helios/run.sh
