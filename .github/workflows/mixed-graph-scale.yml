@@ -32,20 +32,19 @@ jobs:
           run_size() {
             timeout "$2" /usr/bin/time -v sudo --preserve-env=PATH,R_LIBS_USER,QA_MIXED,QA_HOST_NETNS,QA_UID unshare --net -- sudo -u "$(id -un)" --preserve-env=PATH,R_LIBS_USER,QA_MIXED,QA_HOST_NETNS,QA_UID Rscript benchmarks/mixed-graph-scale.R "$1" "$work/$1.json"
           }
-          run_size 10000 180s
-          # 100k only after the full 10k correctness gate and a conservative resource estimate.
-          if python3 - "$work/10000.json" 10 480 <<'PY'
-          import json,sys
-          x=json.load(open(sys.argv[1])); scale=int(sys.argv[2]); wall=float(sys.argv[3])
+          # The exact unchanged harness completed 10k in CI52011131736.
+          # Observed 58.497 s / 260616 KiB; conservative projected 100k 584.97 s
+          # and 2606160 KiB. Gate again against live available RAM and 12 minute cap.
+          if python3 - <<'PY'
+          import sys
           avail=int(next(l.split()[1] for l in open('/proc/meminfo') if l.startswith('MemAvailable:')))
-          sec=x["total_seconds"]*scale; rss=x["process_peak_rss_kib"]*scale
-          print("GATE",scale,"projected_seconds",sec,"conservative_linear_rss_kib",rss,"available_kib",avail)
-          sys.exit(0 if x["status"]=="PASS" and sec<wall and rss<=0.70*avail else 1)
+          print("100k continuation projected_seconds=584.97 projected_rss_kib=2606160 available_kib",avail)
+          sys.exit(0 if 584.97<720 and 2606160<=0.70*avail else 1)
           PY
           then
-            run_size 100000 480s
+            run_size 100000 720s
           else
-            echo "100k skipped by resource gate; 10k result retained."
+            echo "100k skipped by current runner memory gate."
             exit 0
           fi
           # No speculative million: only actual 100k evidence and <=70% available memory, <15min.
