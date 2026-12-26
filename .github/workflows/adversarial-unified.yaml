@@ -56,10 +56,30 @@ jobs:
           libs="$("$rscript" -e 'cat(paste(.libPaths(),collapse=":"))')"
           # New network namespace with only loopback (no egress). No privileged
           # R execution, no secrets forwarded, no model/network downloads.
+          host_ns="$(readlink /proc/self/ns/net)"
+          qa_uid="$(id -u)"
+          qa_user="$(id -un)"
+          cat > "$RUNNER_TEMP/qa-netns.sh" <<'SH'
+          set -euo pipefail
+          host_ns="$1"; shift
+          user="$1"; shift
+          uid_expected="$1"; shift
+          home="$1"; shift
+          path="$1"; shift
+          libs="$1"; shift
+          stack_only="$1"; shift
+          rscript="$1"; shift
+          actual_ns="$(readlink /proc/self/ns/net)"
+          [[ "$actual_ns" != "$host_ns" ]] || exit 80
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]] || exit 81
+          [[ -z "$(ip -o route show)" ]] || exit 82
+          [[ -z "$(ip -6 -o route show)" ]] || exit 83
+          echo "NAMESPACE_NETWORK,distinct_inode,lo_only,no_IPv4_IPv6_routes"
+          runuser -u "$user" -- env -i HOME="$home" PATH="$path" R_LIBS_USER="$libs" R_LIBS_SITE="" \
+            QA_STACK_ONLY="$stack_only" QA_NO_EGRESS=1 QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$uid_expected" "$rscript" --vanilla "$1"
+          SH
           no_net() {
-            sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env \
-              HOME="$HOME" PATH="$PATH" R_LIBS_USER="$libs" R_LIBS_SITE="" \
-              QA_STACK_ONLY="$RUNNER_TEMP/stack-only" QA_NO_EGRESS=1 "$rscript" --vanilla "$1"
+            sudo unshare --net --fork -- bash "$RUNNER_TEMP/qa-netns.sh" "$host_ns" "$qa_user" "$qa_uid" "$HOME" "$PATH" "$libs" "$RUNNER_TEMP/stack-only" "$rscript" "$1"
           }
           no_net tests/adversarial-minimal.R
           no_net tests/adversarial-unified.R

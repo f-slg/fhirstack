@@ -3,10 +3,12 @@ suppressPackageStartupMessages({
  library(fhirstack);library(fhircore);library(fhirbuild);library(fhiretl);library(fhirviews)
  library(DBI);library(RSQLite)
 })
-interfaces <- trimws(sub(":.*$","",readLines("/proc/net/dev")[-c(1,2)]))
-stopifnot(identical(Sys.getenv("QA_NO_EGRESS"),"1"),identical(interfaces,"lo"),
-          length(readLines("/proc/net/route"))==1L)
-cat("NAMESPACE,lo_only,no_ipv4_route\n")
+hostns <- Sys.getenv("QA_HOST_NETNS")
+ownns <- Sys.readlink("/proc/self/ns/net")
+uid <- system2("id","-u",stdout=TRUE,stderr=TRUE)
+stopifnot(identical(Sys.getenv("QA_NO_EGRESS"),"1"),nzchar(hostns),nzchar(ownns),
+ hostns!=ownns,identical(uid,Sys.getenv("QA_EXPECT_UID")),uid!="0")
+cat("NAMESPACE_R,distinct_inode,nonroot\n")
 manifest <- stack_unified_manifest()
 pins <- stats::setNames(manifest$sha,manifest$package)
 stopifnot(stack_unified_check(strict=TRUE,capabilities=TRUE)$ready)
