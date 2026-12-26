@@ -146,9 +146,11 @@ stopifnot(demo$status == "verified_synthetic",
           nrow(demo$rows) == 2L, !demo$remote_writes)
 ```
 
-The diagnostics and dry-run are verified by the standalone tests. The measured
-performance evidence below comes from the dedicated benchmark script (not
-from the demo wrapper). A strict check refers to the three required baseline
+The diagnostics and dry-run are verified by the standalone tests; the
+[staged 0.1.0 CRAN preflight](https://github.com/f-slg/fhirstack/actions/runs/51984245528)
+also executed the explicit two-row demo under the same exact companion
+pins with committed/unchanged replay. The measured performance evidence
+below comes from the dedicated benchmark script (not from the demo wrapper). A strict check refers to the three required baseline
 companions; the full-stack flag additionally checks the optional fhircore
 installed metadata. Neither flag attests to clinical readiness or binary
 integrity.
@@ -306,6 +308,8 @@ as evidence rather than represented as one runtime. All errors/nonvalidated
 cases remain visible; acceptance at configured base validation is not
 national-profile or clinical certification.
 
+The independent [fhirbuild modern model probe matrix](https://github.com/f-slg/fhirbuild/actions/runs/51983465448) contains 776 concrete type/release probes across six modern releases; its R4 slice matches all 146 concrete types and 19/124 declaration levels. The observed R4 row ID-only probes were 32 accepted and 111 rejected for graph/required-field reasons, plus three separate special cases. Structural ID-only results were 2 accepted, 4 rejected and 140 unsupported. This is intentional fail-closed evidence, not evidence that 111 resource types cannot be constructed with required fields. See the [supplementary per-type join](https://github.com/f-slg/fhirstack/tree/205c351dab066d08123f44375b8b63d1b616aa44/benchmarks/evidence/r4-agreement-51983323412).
+
 For source-engine experiments, see the separate
 [fhiretl repository](https://github.com/f-slg/fhiretl). For example the
 [embedded H2/RJDBC experiment](https://github.com/f-slg/fhiretl/blob/9859b52447c2cbb5bd4fa76531a0b30f26d662fd/H2-RJDBC-EXPERIMENT.md)
@@ -398,7 +402,19 @@ benchmark and candidate scripts are excluded from the R package tarball.
   promoting them, and do not make production or national-profile claims
   merely because their CI is green.
 
-## 9. Roadmap
+## 9. CRAN preparation and roadmap
+
+A separate [proposed 0.1.0 preflight](https://github.com/f-slg/fhirstack/blob/699cf023ba1786daedeb73d8ea27b34297455ed5/cran-comments.md)
+passed `R CMD build` and local R-devel `R CMD check --as-cran --no-manual`
+with **0 errors, 0 warnings, 0 notes** at exact code
+`5013268ae3bfcd1ac1ea2e885ef06b862ee6e1ee`
+([CI 51984245528](https://github.com/f-slg/fhirstack/actions/runs/51984245528)).
+All companion packages were installed explicitly before the check; they
+are optional Suggests, not load-time installs or hard dependencies. The
+source archive excluded workflows/benchmarks and the explicit local demo
+was verified separately. This is not a submitted or accepted package:
+fhirbuild, fhiretl and fhircore still need compatible published CRAN releases,
+a refreshed manifest, final platform/manual/remote checks and owner approval.
 
 1. **Complete release hygiene:** standalone package tests and CRAN checks,
    correct dependency metadata and documentation; publish compatible

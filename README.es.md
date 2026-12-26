@@ -173,6 +173,8 @@ explícitas (rechazadas por ETL genérico); [HAPI](https://github.com/f-slg/fhir
 registró 130 fixtures aceptados (pueden tener advertencias), 15 con error
 y Parameters no validado. Son commits distintos, no un resultado del
 runtime unificado ni conformidad clínica.
+
+El ensayo independiente de [fhirbuild, 776 tipos/release](https://github.com/f-slg/fhirbuild/actions/runs/51983465448) coincide en todos los 146 concretos R4. Las pruebas ID-only de construcción tabular aceptaron 32 y rechazaron 111 por campos/grafo requeridos, más tres casos especiales. No representan 111 tipos imposibles de construir ni validación clínica. [CSV complementario](https://github.com/f-slg/fhirstack/tree/205c351dab066d08123f44375b8b63d1b616aa44/benchmarks/evidence/r4-agreement-51983323412).
 Los conectores DBI/Mongo/JDBC, versiones FHIR adicionales, HL7 v2/CDA y
 componentes nativos requieren evidencia propia e integración con los mismos
 pins. H2, por ejemplo, está probado en un
@@ -213,7 +215,16 @@ No se deben usar pacientes reales, credenciales, archivos identificables
 ni servidores gubernamentales en las pruebas públicas. Consulte la
 [lista de preparación institucional](INSTITUTIONAL-READINESS.md).
 
-## Contribuir y siguientes pasos
+## Preparación CRAN y siguientes pasos
+
+La rama [preflight propuesta 0.1.0](https://github.com/f-slg/fhirstack/blob/699cf023ba1786daedeb73d8ea27b34297455ed5/cran-comments.md)
+superó `R CMD build` y `R CMD check --as-cran --no-manual` en R-devel local:
+**0 errores, 0 advertencias y 0 notas** ([CI 51984245528](https://github.com/f-slg/fhirstack/actions/runs/51984245528));
+la demostración sintética explícita también pasó. Los paquetes acompañantes
+se instalaron antes del check, no al cargar fhirstack. No equivale a
+aceptación CRAN: fhirbuild, fhiretl y fhircore aún requieren versiones
+compatibles publicadas, manifiesto final, controles de otras plataformas,
+manual y revisión/autorización antes de enviar.
 
 - Ejecutar pruebas de paquete y gates sintéticos en entornos aislados.
 - Revisar el código y la evidencia exacta antes de promover ramas candidatas.
