@@ -1,0 +1,43 @@
+name: Bounded closed partition R API candidate QA
+on:
+  push:
+    branches: ['candidate/partition-preview-r-api']
+    paths: ['R/**','man/**','tests/**','DESCRIPTION','NAMESPACE','benchmarks/partition-preview-qa.R','.github/workflows/partition-preview-api.yml']
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Explicit exact reviewed development dependencies
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          Rscript -e 'install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2"),dependencies=NA)'
+          Rscript -e 'for(p in c("fhirviews@8c5f4805699398f66080965fe4de7cf87510d8de","fhircore@445b4055b0412a659acb28b5ea611d4a5f8111d2","fhirbuild@061667b193224362cc84d54461fe465e9e81d385","fhiretl@578397be5cc9244f49a06e347573ab5b06a74740")) remotes::install_github(paste0("f-slg/",p),dependencies=NA,upgrade="never",build_vignettes=FALSE)'
+      - name: Package build, check and exact API integration in no-egress namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          host="$(readlink /proc/self/ns/net)"
+          uid="$(id -u)"
+          sudo unshare --net -- setpriv --reuid "$uid" --regid "$(id -g)" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 HOST_NS="$host" QA_UID="$uid" PARTITION_QA=true _R_CHECK_CRAN_INCOMING_REMOTE_=false bash -ec '
+            test "$(readlink /proc/self/ns/net)" != "$HOST_NS"
+            test "$(ip -o link show | awk -F "[: ]+" "{print \$2}")" = lo
+            test -z "$(ip -o route show)"
+            test -z "$(ip -6 -o route show)"
+            R CMD build --no-build-vignettes .
+            R CMD check --no-manual --no-vignettes fhirstack_0.1.0.9000.tar.gz
+            cat fhirstack.Rcheck/00check.log
+            test -z "$(grep -E "Status: .*ERROR|Status: .*WARNING" fhirstack.Rcheck/00check.log || true)"
+            R CMD INSTALL fhirstack_0.1.0.9000.tar.gz
+            Rscript --vanilla benchmarks/partition-preview-qa.R
+          '

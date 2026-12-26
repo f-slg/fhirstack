@@ -395,3 +395,22 @@ HL7 FHIR is a standard of HL7 International. No official endorsement,
 clinical certification or governmental authorization is implied.
 Author: Ronald Fabricio Salas Guerrero · [ORCID](https://orcid.org/0000-0001-5077-1522).
 Licensed under [MIT](LICENSE.md).
+
+## Experimental closed-graph partition preview (development only)
+
+This development branch adds `stack_partition_preview()`. Pass an ordered named list of partitions, each a named list of existing explicit `fhirbuild::build_source()` objects; use a single synthetic `demo-` source scope and unique exact Type/id keys across every partition. No inferred partitioning, clinical matching or cross-partition references. Default dry-run inspects shape and bounds without loading companions or creating files; explicit run requires the reviewed exact development engine pins returned by the plan. The existing ordinary release path remains unrelated and unchanged.
+
+```r
+# 'parts' is your explicitly supplied named list of independent mapped sources.
+plan <- stack_partition_preview(parts, "demo-preview")
+# Requires matching exact development package versions/recorded SHAs.
+serial <- stack_partition_preview(parts, "demo-preview", run = TRUE,
+  expected_engine_shas = plan$engine_shas)
+# Explicit non-interactive Linux fork only, at least two independent partitions.
+parallel <- stack_partition_preview(parts, "demo-preview", run = TRUE, workers = 2L,
+  expected_engine_shas = plan$engine_shas)
+stopifnot(identical(serial$manifest, parallel$manifest),
+          identical(serial$ndjson, parallel$ndjson))
+```
+
+Preview only: returns raw NDJSON, ordered global identity registry and manifest SHA, all-or-nothing after every per-partition graph and global uniqueness check. Input rows/object size and output bytes bounded, not a heap sandbox. Local temporary staging cleaned on normal exit and errors. No caller destination, external service, inferred hardware scheduler, PHI, clinical validation or production claim. On Windows/macOS or interactive sessions choose serial; no silent fallback. Verified evidence should be read from the dedicated QA result; no benchmark throughput asserted by this API. The standalone Linux two-worker performance experiment is separately documented in the [phase 2 evidence](https://github.com/f-slg/fhirstack/blob/d1fb21c52dc77773965ef4e578db481ce8c2c3e1/PHASE2-CANDIDATE-EVIDENCE.md).

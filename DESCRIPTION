@@ -1,7 +1,7 @@
 Package: fhirstack
 Type: Package
 Title: Reproducible FHIR Ecosystem Compatibility and Integration
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: person("Ronald Fabricio", "Salas Guerrero",
     email = "fabriciosalasguerrero@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -12,10 +12,13 @@ Description: Inspects and compares installed package metadata against a
     <https://hl7.org/fhir/>. Produces reviewable installation plans and
     reports missing or mismatched companion packages without installing
     software. An explicitly enabled synthetic example connects resource
-    construction with transactional local analytics.
+    construction with transactional local analytics. An experimental partition
+    preview checks independent closed graphs and global identities before
+    producing bounded synthetic local output.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
+Imports: parallel, utils
 Suggests: DBI, RSQLite, fhirviews, fhirbuild, fhiretl, fhircore
 URL: https://github.com/f-slg/fhirstack
 BugReports: https://github.com/f-slg/fhirstack/issues
