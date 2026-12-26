@@ -10,7 +10,11 @@ stopifnot(!stack_unified_check(lib.loc=empty)$ready,
           inherits(try(stack_unified_check(strict=TRUE,lib.loc=empty),silent=TRUE),"try-error"))
 unlink(empty,recursive=TRUE)
 if (identical(Sys.getenv("FHIRSTACK_RUN_UNIFIED"),"true")) {
-  stopifnot(stack_unified_check(strict=TRUE,capabilities=TRUE)$ready)
+  gate <- stack_unified_check(capabilities=TRUE)
+  print(gate$status[,c("package","target_version","installed_version","status")])
+  print(gate$capability_status)
+  print(gate$resource_counts)
+  stopifnot(gate$ready)
   x <- stack_unified_demo(run=TRUE, directory_r4=Sys.getenv("FHIRSTACK_R4_DIR"),
                           directory_r5=Sys.getenv("FHIRSTACK_R5_DIR"))
   stopifnot(identical(x$status,"verified_synthetic"),
