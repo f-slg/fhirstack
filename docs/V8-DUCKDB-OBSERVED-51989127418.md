@@ -1,0 +1,14 @@
+# Verified bounded V8 versus DuckDB native local projection
+CI [51989127418](https://github.com/f-slg/fhirstack/actions/runs/51989127418), exact code `d75fdd39bca14903b4da83b7a00be36c64e01b2b`. R 4.6.2; fhirviews 0.6.0 at 364106e780db7719f5d8e84be09b21ceddd60be9; DuckDB 2.0.1; DBI 1.4.0; hosted Linux x86_64, one pinned available CPU, three fresh processes per engine/size. Identical ViewDefinition and input fixture as previous independent Helios comparison; no Helios download, no comparison of timing between separate runners.
+
+| Mixed Patient/Observation pairs | Observation output rows | V8 median time / RSS KiB | DuckDB median time / RSS KiB |
+|---:|---:|---:|---:|
+| 1000 | 1000 | 0.59s / 151144 | 0.89s / 249240 |
+| 10000 | 10000 | 1.77s / 213216 | 0.93s / 263020 |
+
+At each scale independently expected IDs/references/exact Decimal values matched, raw CSV bytes matched and zero decimal output lexeme differences. Canonical SHA-256: 1k 639eaba0ac9bb72927a90926bd73f969aedff6165e4effebf7228974abadc7fb; 10k b951938284428c4faef933e67474f94f8a558acf457195db5dcec02b2996e478. Input SHA-256 and all samples in this run log. Timing includes startup, initialization, reading, materializing and CSV output; V8 batches 1000; DuckDB materializes result. 1k V8 faster and smaller RSS; 10k DuckDB ~1.9x lower elapsed, higher RSS. No broad claim or crossover prediction. Investigate startup cost, in-process connection reuse, SQL table/lazy projection and avoiding materialization (different workloads, test separately); none were measured here.
+
+## Regression and offline fix
+First comparison stopped before timing ([51987838461](https://github.com/f-slg/fhirstack/actions/runs/51987838461)); diagnostic [51988657080](https://github.com/f-slg/fhirstack/actions/runs/51988657080) established JSON extension not found beneath process-specific R temporary directory. Source [R/sql.R](https://github.com/f-slg/fhirviews/blob/364106e780db7719f5d8e84be09b21ceddd60be9/R/sql.R) accepts caller-provided connection and loads JSON extension. No source/view change: use documented [DuckDB extension installation location](https://duckdb.org/docs/stable/extensions/installing_extensions) with runner-local persistent extension_directory and pre-stage official signed extension once, load explicitly in each offline process; verify observed extension binary SHA before/after comparison. No unsigned extension setting, no network namespace egress during processing, no persistent cache/artifact. This is a reproducible offline harness configuration, not yet package default behavior or complete supply-chain attestation.
+
+Separate [Dux aggregate R handoff](https://github.com/f-slg/fhirstack/actions/runs/51988657080) succeeded in its independent step even though benchmark failed later in that run. It generated two synthetic counts-only rows, completion ratios .60/.75, read back in DuckDB, no Dux app/model/GUI.
