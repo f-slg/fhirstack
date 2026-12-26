@@ -1,17 +1,20 @@
 # Proposed ordinary-release compatibility contract, separate from exact dev pins.
-stack_release_manifest <- function() {
+stack_release_manifest <- function(fhirviews_version="0.5.1") {
+  if (!is.character(fhirviews_version)||length(fhirviews_version)!=1L||is.na(fhirviews_version)||
+      !fhirviews_version %in% c("0.5.1","0.6.0"))
+    stop("Select an explicitly reviewed ordinary fhirviews version: 0.5.1 or 0.6.0.",call.=FALSE)
   data.frame(package=c("fhirviews","fhircore","fhirbuild","fhiretl"),
-             version=c("0.5.1","0.1.0","0.2.0","0.2.0"),
-             availability=c("published_baseline","proposed","proposed","proposed"),
+             version=c(fhirviews_version,"0.1.0","0.2.0","0.2.0"),
+             availability=c(if(fhirviews_version=="0.5.1")"published_baseline" else "corrective_proposed","proposed","proposed","proposed"),
              repository=paste0("https://github.com/f-slg/",c("fhirviews","fhircore","fhirbuild","fhiretl")),
              stringsAsFactors=FALSE)
 }
-stack_release_check <- function(strict=FALSE, capabilities=FALSE, lib.loc=.libPaths()) {
+stack_release_check <- function(strict=FALSE, capabilities=FALSE, lib.loc=.libPaths(), fhirviews_version="0.5.1") {
   if (!is.logical(strict)||length(strict)!=1L||is.na(strict)||
       !is.logical(capabilities)||length(capabilities)!=1L||is.na(capabilities)||
       !is.character(lib.loc)||!length(lib.loc)||anyNA(lib.loc))
     stop("Supply logical strict/capabilities and nonempty library paths.",call.=FALSE)
-  m <- stack_release_manifest()
+  m <- stack_release_manifest(fhirviews_version)
   metadata <- lapply(m$package,.stack_metadata,lib.loc=lib.loc)
   installed <- vapply(metadata,.stack_field,character(1),field="version")
   metadata_ready <- vapply(seq_len(nrow(m)),function(i) {
@@ -40,14 +43,15 @@ stack_release_check <- function(strict=FALSE, capabilities=FALSE, lib.loc=.libPa
   ready <- all(metadata_ready)&&(!capabilities||all(caps))
   if(strict&&!ready)stop("Proposed release version/API compatibility gate failed.",call.=FALSE)
   list(ready=ready,capabilities_checked=capabilities,status=s,
-       scope="version/API compatibility, not cryptographic installed-content attestation or published status")
+       scope="explicit ordinary R4 graph and SQLite demo version/API compatibility; not general structural preview, cryptographic attestation or published status")
 }
 
-stack_release_demo <- function(run=FALSE,directory_r4=NULL) {
+stack_release_demo <- function(run=FALSE,directory_r4=NULL,fhirviews_version="0.5.1") {
   if (!is.logical(run)||length(run)!=1L||is.na(run))stop("run must be TRUE or FALSE.",call.=FALSE)
-  if (!run)return(list(status="dry_run",remote_writes=FALSE,
+  selected <- stack_release_manifest(fhirviews_version)
+  if (!run)return(list(status="dry_run",remote_writes=FALSE,selected_versions=selected,
       prerequisites=c("Ordinary target companion versions","Local pinned R4 model files","DBI","RSQLite")))
-  gate <- stack_release_check(strict=TRUE,capabilities=TRUE)
+  gate <- stack_release_check(strict=TRUE,capabilities=TRUE,fhirviews_version=fhirviews_version)
   if(!all(vapply(c("DBI","RSQLite"),requireNamespace,logical(1),quietly=TRUE)))stop("Install local demo dependencies.",call.=FALSE)
   if(!is.character(directory_r4)||length(directory_r4)!=1L||!dir.exists(directory_r4))stop("Supply previously verified local R4 model directory.",call.=FALSE)
   fn <- function(p,n)getExportedValue(p,n)
@@ -74,7 +78,7 @@ stack_release_demo <- function(run=FALSE,directory_r4=NULL) {
   second <- etl(ndjson,view,con,"patients",batch_size=1L)
   cp <- fn("fhiretl","etl_checkpoint")(con,"patients")
   stopifnot(identical(first$status,"committed"),identical(second$status,"unchanged"),
-            nrow(rows)==2L,setequal(rows$id,synthetic$patient_id),cp$rows==2L)
+            nrow(rows)==2L,setequal(rows$id,synthetic$patient_id),cp$rows==2L,cp$resources==2L)
   list(status="verified_synthetic",gate=gate,model_fingerprint=expected,catalog_counts=c(146L,143L,3L,2L),
        first=first$status,repeated=second$status,rows=rows,remote_writes=FALSE)
 }
