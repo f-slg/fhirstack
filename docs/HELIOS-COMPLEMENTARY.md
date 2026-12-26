@@ -24,8 +24,8 @@ and installed locally.
 
 - GitHub-hosted standard Ubuntu runner, no paid service, credentials or large
   artifact upload. Verify source commit, image digest, engine image ID,
-  exact container ID, internal network, unique test marker, loopback
-  published port and runtime capability/name/version. Use in-memory SQLite.
+  exact container ID, PID and distinct Linux network namespace with only
+  loopback, no default route or published ports, unique test marker and runtime capability/name/version. The client enters that exact namespace and drops to the runner user before reading/writing. Use in-memory SQLite.
   No host bind mounts, no privileged container. Cleanup only exact resources
   created by this workflow. Synthetic ids must be absent before writes.
 - Send one transaction Bundle of four explicit PUTs: two synthetic

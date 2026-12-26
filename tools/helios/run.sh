@@ -8,14 +8,12 @@ image="ghcr.io/heliossoftware/hfs@sha256:be1ffac94f9ff5aa185f195df7e1098ceb90437
 source_sha="79dc71e5f0a647a252cb4159f97fb073f1f2edce"
 work="$(mktemp -d)"
 cid=""
-net=""
 cleanup() {
   local status=$?
   if [[ "$status" != 0 && -n "$cid" ]]; then
     docker logs --tail 30 "$cid" 2>&1 || true
   fi
   if [[ -n "$cid" ]]; then docker rm -fv "$cid" >/dev/null 2>&1 || true; fi
-  if [[ -n "$net" ]]; then docker network rm "$net" >/dev/null 2>&1 || true; fi
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -40,53 +38,61 @@ print(x["Id"])
 PY
 )"
 echo "Verified HFS image digest $image / engine image ID $image_id"
-# Allocate a free loopback port, then Docker must bind that exact port.
-# If another process takes it, docker run fails; never reuse a listener.
-port="$(python3 - <<'PY'
-import socket
-with socket.socket() as s:
-    s.bind(("127.0.0.1",0))
-    print(s.getsockname()[1])
-PY
-)"
+# No published port or external interface. Test client enters the exact
+# container's private network namespace, then immediately drops privileges.
+port=8080
 base="http://127.0.0.1:$port"
-net="$(docker network create --driver bridge --internal --label "lab.marker=$marker" "$marker-net")"
-docker network inspect "$net" >"$work/network.json"
-python3 - "$work/network.json" "$marker" <<'PY'
-import json,sys
-x=json.load(open(sys.argv[1]))[0]
-assert x["Internal"] and x["Labels"]["lab.marker"]==sys.argv[2]
-PY
 cid="$(docker run -d --platform linux/amd64 --name "$marker-server" \
-  --label "lab.marker=$marker" --network "$net" \
-  --publish "127.0.0.1:$port:8080" --cap-drop ALL \
+  --label "lab.marker=$marker" --network none --cap-drop ALL \
   --security-opt no-new-privileges --memory 3g --cpus 2 --pids-limit 256 \
   --tmpfs /data:rw,nosuid,nodev,uid=1000,gid=1000,size=128m \
-  -e HFS_SERVER_HOST=0.0.0.0 -e HFS_SERVER_PORT=8080 \
+  -e HFS_SERVER_HOST=127.0.0.1 -e HFS_SERVER_PORT=8080 \
   -e "HFS_BASE_URL=$base" -e HFS_DATABASE_URL=:memory: \
   -e HFS_STORAGE_BACKEND=sqlite -e HFS_DEFAULT_FHIR_VERSION=R4 \
   -e HFS_AUTH_ENABLED=false -e HFS_UI_ENABLED=false \
   -e HFS_SOF_ENABLED=true -e HFS_SOF_RUNNER_HEADER=true \
   -e HFS_MAX_BODY_SIZE=1048576 "$image")"
 docker inspect "$cid" >"$work/container.json"
-python3 - "$work/container.json" "$cid" "$image" "$image_id" "$marker" "$port" "$net" "$base" <<'PY'
+pid="$(python3 - "$work/container.json" "$cid" "$image" "$image_id" "$marker" "$base" <<'PY'
 import json,sys
 x=json.load(open(sys.argv[1]))[0]
-cid,image,iid,marker,port,net,base=sys.argv[2:]
+cid,image,iid,marker,base=sys.argv[2:]
 assert x["Id"]==cid and x["Image"]==iid and x["Config"]["Image"]==image
 assert x["Config"]["Labels"]["lab.marker"]==marker
 assert x["State"]["Running"] and not x["HostConfig"]["Privileged"]
 assert all(m["Type"]!="bind" for m in x["Mounts"])
-assert x["NetworkSettings"]["Ports"]["8080/tcp"]==[{"HostIp":"127.0.0.1","HostPort":port}]
-networks=x["NetworkSettings"]["Networks"]
-assert len(networks)==1 and next(iter(networks.values()))["NetworkID"]==net
+assert x["HostConfig"]["NetworkMode"]=="none",x["HostConfig"]["NetworkMode"]
+assert not x["HostConfig"].get("PortBindings")
+assert not any((x["NetworkSettings"].get("Ports") or {}).values())
 assert "HFS_BASE_URL="+base in x["Config"]["Env"]
+assert "HFS_SERVER_HOST=127.0.0.1" in x["Config"]["Env"]
 assert "HFS_DATABASE_URL=:memory:" in x["Config"]["Env"]
+assert x["State"]["Pid"]>0
+print(x["State"]["Pid"])
 PY
-echo "Verified container ID $cid; isolated network $net; exact host loopback $base; marker $marker"
+)"
+host_ns="$(readlink /proc/self/ns/net)"
+container_ns="$(sudo readlink "/proc/$pid/ns/net")"
+test "$host_ns" != "$container_ns"
+test "$(sudo nsenter --target "$pid" --net -- ip -o link show | awk -F': ' '{print $2}')" = "lo"
+test -z "$(sudo nsenter --target "$pid" --net -- ip route show default)"
+uid="$(id -u)"
+gid="$(id -g)"
+rscript="$(command -v Rscript)"
+inside() {
+  # Reverify exact PID/namespace before each request; fail closed if changed.
+  test "$(docker inspect --format '{{.State.Pid}}' "$cid")" = "$pid" || return 1
+  test "$(sudo readlink "/proc/$pid/ns/net")" = "$container_ns" || return 1
+  sudo nsenter --target "$pid" --net -- setpriv --reuid "$uid" --regid "$gid" \
+    --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" \
+    R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 \
+    GITHUB_ACTIONS=true HFS_TEST_BASE="$base" HFS_TEST_MARKER="$marker" \
+    NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 "$@"
+}
+echo "Verified container ID $cid; PID $pid; isolated net namespace $container_ns; only lo; no published ports; exact loopback $base; marker $marker"
 ready=0
 for _ in $(seq 1 60); do
-  if curl --noproxy '*' --silent --show-error --fail --max-time 3 \
+  if inside curl --noproxy '*' --silent --show-error --fail --max-time 3 \
       "$base/metadata" -o "$work/metadata.json" 2>/dev/null; then ready=1; break; fi
   sleep 2
 done
@@ -101,7 +107,7 @@ assert s.get("version")=="0.2.14",s
 print("Verified runtime capability:",s.get("name"),s.get("version"),x["fhirVersion"])
 PY
 for path in "Patient/$marker-p1" "Patient/$marker-p2" "Observation/$marker-o1" "Observation/$marker-o2"; do
-  status="$(curl --noproxy '*' --silent --show-error --max-time 5 \
+  status="$(inside curl --noproxy '*' --silent --show-error --max-time 5 \
     -o /dev/null -w '%{http_code}' "$base/$path")"
   test "$status" = 404
 done
@@ -110,4 +116,4 @@ echo "Fresh synthetic marker verified absent before transaction."
 unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
 export NO_PROXY=127.0.0.1 no_proxy=127.0.0.1
 export HFS_TEST_BASE="$base" HFS_TEST_MARKER="$marker"
-Rscript tools/helios/roundtrip.R
+inside "$rscript" tools/helios/roundtrip.R
