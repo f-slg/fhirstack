@@ -3,8 +3,10 @@ suppressPackageStartupMessages({
  library(fhirstack);library(fhircore);library(fhirbuild);library(fhiretl);library(fhirviews)
  library(DBI);library(RSQLite)
 })
-stopifnot(identical(Sys.getenv("QA_NO_EGRESS"),"1"),
-          identical(list.files("/sys/class/net"),"lo"))
+interfaces <- trimws(sub(":.*$","",readLines("/proc/net/dev")[-c(1,2)]))
+stopifnot(identical(Sys.getenv("QA_NO_EGRESS"),"1"),identical(interfaces,"lo"),
+          length(readLines("/proc/net/route"))==1L)
+cat("NAMESPACE,lo_only,no_ipv4_route\n")
 manifest <- stack_unified_manifest()
 pins <- stats::setNames(manifest$sha,manifest$package)
 stopifnot(stack_unified_check(strict=TRUE,capabilities=TRUE)$ready)
@@ -134,9 +136,9 @@ for(i in seq_len(30)) {
         '"valueQuantity":{"value":',decimal,'}}')
  case(sprintf("wire_decimal_unicode_%02d",i),{
    rs <- fhir_resources(s)
-   f <- tempfile(fileext=".ndjson");on.exit(unlink(f),add=TRUE)
+   f <- tempfile(fileext=".ndjson")
    fhir_write(rs,f)
-   w <- readLines(f,encoding="UTF-8")
+   w <- readLines(f,encoding="UTF-8");unlink(f)
    identical(enc2utf8(w),enc2utf8(s)) &&
      identical(core_wire_fingerprint(s),core_wire_fingerprint(w)) &&
      !identical(core_wire_fingerprint(s),core_wire_fingerprint(paste0(s," ")))
@@ -157,7 +159,6 @@ else {
  else record("views_duplicate_json_parse","OBSERVED","generic_parser_accepts_duplicate_key")
 }
 # Fresh local SQLite sinks and temporary NDJSON files only.
-view <- view_create("Patient",c(id="getResourceKey()",gender="gender"),name="AdversarialPatient")
 # etl_run requires explicit portable primitive types; use same schema as
 # unified integration, not inferred columns.
 view <- list(resourceType="ViewDefinition",name="adversarial_patient",status="active",
