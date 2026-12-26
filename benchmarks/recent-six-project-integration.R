@@ -116,7 +116,7 @@ wire<-charToRaw(fhirbuild::build_bundle_json(graph,"collection",base_url="https:
 nd<-tempfile(fileext=".ndjson"); badfile<-tempfile(fileext=".ndjson")
 run_all<-function() {
   on.exit(unlink(c(nd,badfile)),add=TRUE)
-  parts<-list(closed_family=sources,isolated_patient=extra)
+  parts<-list("closed-family"=sources,"isolated-patient"=extra)
   prior<-fhirstack::stack_partition_preview(parts,scope)
   nextplan<-fhirstack::stack_partition_preview(parts,scope,engine_lane="public-r4-persistent")
   stopifnot(identical(prior$engine_shas[["fhircore"]],"445b4055b0412a659acb28b5ea611d4a5f8111d2"),
@@ -131,7 +131,7 @@ run_all<-function() {
             identical(part$manifest,par2$manifest),identical(part$ndjson,par2$ndjson),
             identical(part$manifest$wire_sha256,fhircore::core_wire_fingerprint(part$ndjson)),
             identical(part$manifest$wire_contract,"ndjson-lf-record-delimiters-v1"),!any(part$ndjson==as.raw(13L)))
-  dup_parts<-parts;dup_parts$isolated_patient<-list(patient=sources$patient)
+  dup_parts<-parts;dup_parts[["isolated-patient"]]<-list(patient=sources$patient)
   de<-tryCatch(fhirstack::stack_partition_preview(dup_parts,scope,run=TRUE,engine_lane="public-r4-persistent",expected_engine_shas=nextplan$engine_shas),error=identity)
   stopifnot(inherits(de,"fhirstack_partition_error"),de$code=="global_identity_collision")
   writeBin(part$ndjson,nd)
