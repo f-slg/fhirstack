@@ -14,8 +14,8 @@ network latency versus an in-process engine.
   shows HFS Docker image stages only its own executable and optional data;
   the release archive contains the separate `sof-cli`. Capped one-time
   official package download; check compressed size and SHA, extract only
-  exact regular sof-cli with expansion/member bounds, log extracted binary
-  SHA, then delete archive. No caches/uploads/repeated download attempts.
+  exact regular sof-cli with 1 GiB selected-member and bounded expansion limits, log extracted binary
+  SHA, then delete archive. No caches/uploads. First run verified the archive but stopped at the initial 512 MiB member cap; one explicitly bounded retry with a 1 GiB cap and member-type/size diagnostic is permitted. No further repeated download attempts if setup is blocked.
 - [Pinned CLI contract](https://github.com/HeliosSoftware/hfs/blob/79dc71e5f0a647a252cb4159f97fb073f1f2edce/crates/sof/README.md)
   documents NDJSON input, CSV output, chunk size and one-thread execution.
 - fhirviews public 0.6.0 exact source

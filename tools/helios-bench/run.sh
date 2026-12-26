@@ -33,7 +33,8 @@ with tarfile.open(archive,mode="r|gz") as tar:
         if m.name not in ("./sof-cli","sof-cli"):
             continue
         found+=1
-        assert found==1 and m.isfile() and 0<m.size<=512*1024**2
+        print(f"Selected archive member {m.name!r}, type={m.type!r}, bytes={m.size}",flush=True)
+        assert found==1 and m.isfile() and 0<m.size<=1024**3, "must be one exact regular sof-cli binary within 1 GiB cap"
         with tar.extractfile(m) as source, open(binary,"xb") as target:
             shutil.copyfileobj(source,target,1024*1024)
         assert os.stat(binary).st_size==m.size
