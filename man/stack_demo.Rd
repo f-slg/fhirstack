@@ -18,7 +18,7 @@ Execution requires a matching development R4 baseline from \code{stack_check()},
 plus DBI and RSQLite. It creates temporary NDJSON, opens an in-memory database,
 projects a typed ViewDefinition, confirms two synthetic rows, and tests an
 unchanged result on the repeated run. File and database are cleaned up.
-fhircore is not used because a verified pin is pending. This is demonstration,
+The optional fhircore pin is metadata-only and is not used by this example. This is demonstration,
 not certification or a production pipeline.
 }
 \value{
