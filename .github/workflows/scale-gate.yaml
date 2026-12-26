@@ -1,0 +1,51 @@
+name: Synthetic stack scale gate
+on:
+  pull_request:
+    paths: ['benchmarks/**', 'R/**', 'inst/**', 'DESCRIPTION', '.github/workflows/scale-gate.yaml']
+  workflow_dispatch:
+    inputs:
+      size:
+        description: "Maximum synthetic patients; large runs may time out"
+        required: true
+        default: "10000"
+        type: choice
+        options: ["10000", "100000", "1000000"]
+permissions:
+  contents: read
+concurrency:
+  group: fhirstack-scale-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact pinned companions and stack
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install.packages(c("remotes", "DBI", "RSQLite"))
+          remotes::install_version("fhirviews", version = "0.5.1", upgrade = "never")
+          remotes::install_github("f-slg/fhirbuild@e844fce036fe97e4e27c83409303726e1787db97", upgrade = "never")
+          remotes::install_github("f-slg/fhiretl@1b133866718fd2360b0523b0f95a341c8f176661", upgrade = "never")
+          remotes::install_github("f-slg/fhircore@566d1e37f53fc86b8ea52c3c55ab63e4edc7099d", upgrade = "never")
+          stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", ".")) == 0L)
+      - name: Run synthetic baseline and report process peak RSS
+        shell: bash
+        env:
+          REQUESTED_SIZE: ${{ inputs.size || '10000' }}
+        run: |
+          set -euo pipefail
+          case "$REQUESTED_SIZE" in
+            10000) /usr/bin/time -v Rscript benchmarks/stack-scale.R 1000 10000 ;;
+            100000|1000000)
+              FHIRSTACK_ALLOW_LARGE=true /usr/bin/time -v Rscript benchmarks/stack-scale.R "$REQUESTED_SIZE"
+              ;;
+            *) exit 1 ;;
+          esac

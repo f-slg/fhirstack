@@ -101,3 +101,7 @@ network delivery require separate tested gates in the appropriate companions.
 HL7 FHIR is a standard of HL7 International. No official endorsement or
 clinical certification is implied. MIT licensed.
 Author: Ronald Fabricio Salas Guerrero · [ORCID](https://orcid.org/0000-0001-5077-1522)
+
+## Institutional evaluation
+
+See [synthetic scale gates](benchmarks/README.md) and the [institutional-readiness checklist](INSTITUTIONAL-READINESS.md). Readiness is not established by the benchmark alone.

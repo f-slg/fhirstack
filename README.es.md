@@ -59,3 +59,7 @@ del workflow dedicado y no se presupone superada.
 
 Licencia MIT. Ronald Fabricio Salas Guerrero ·
 [ORCID](https://orcid.org/0000-0001-5077-1522).
+
+## Evaluación institucional
+
+Consulte las [pruebas de volumen sintético](benchmarks/README.md) y la [lista de preparación institucional](INSTITUTIONAL-READINESS.md). No equivalen a homologación clínica, autorización gubernamental ni cumplimiento normativo.
