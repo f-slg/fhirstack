@@ -84,7 +84,7 @@ def run(binary,rscript,work,view,source,n,engine,rep,expected,timed):
     # No network, no shell interpolation, no external provider.
     result=subprocess.run(cmd,check=False,timeout=180,capture_output=True,text=True)
     if result.returncode:
-        print(f"Failed {engine} n={n}: {result.stderr[-1200:]}",flush=True)
+        print(f"Failed {engine} n={n}: {result.stderr[:28000]}",flush=True)
         raise ValueError("engine failed; no timing comparison")
     digest,lexical=canonical(output,expected)
     wall=rss=None

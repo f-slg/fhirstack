@@ -17,6 +17,7 @@ jobs:
           r-version: release
           use-public-rspm: true
       - name: Stage pinned fhirviews and local DuckDB JSON extension
+        id: setup
         shell: bash
         run: |
           set -euo pipefail
@@ -27,9 +28,21 @@ jobs:
           git -C "$src/fhirviews" -c credential.helper= fetch --depth=1 origin 364106e780db7719f5d8e84be09b21ceddd60be9
           git -C "$src/fhirviews" checkout --detach FETCH_HEAD
           test "$(git -C "$src/fhirviews" rev-parse HEAD)" = 364106e780db7719f5d8e84be09b21ceddd60be9
-          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","DBI","duckdb")); stopifnot(packageVersion("duckdb") >= "1.5.5"); con <- DBI::dbConnect(duckdb::duckdb()); DBI::dbExecute(con,"INSTALL json"); DBI::dbExecute(con,"LOAD json"); print(DBI::dbGetQuery(con,"SELECT version() AS duckdb")); DBI::dbDisconnect(con,shutdown=TRUE); print(sessionInfo())'
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","DBI","duckdb")); stopifnot(packageVersion("duckdb") == "2.0.1", packageVersion("DBI") == "1.4.0", getRversion() == "4.6.2"); con <- DBI::dbConnect(duckdb::duckdb()); DBI::dbExecute(con,"INSTALL json"); DBI::dbExecute(con,"LOAD json"); print(DBI::dbGetQuery(con,"SELECT version() AS duckdb")); DBI::dbDisconnect(con,shutdown=TRUE); print(sessionInfo())'
           R CMD INSTALL "$src/fhirviews"
+      - name: Independently test Dux aggregate-only handoff contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 Rscript tools/dux-demo/export.R "$work/demo"
+          test "$(find "$work/demo" -maxdepth 1 -type f | wc -l)" = 2
+          test -f "$work/demo/aggregate.csv"
+          test -f "$work/demo/indicator-manifest.json"
+          echo "Synthetic aggregate readback verified; Dux GUI not exercised."
       - name: Canonical equality first, then measure only offline
+        if: always() && steps.setup.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
