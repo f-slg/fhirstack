@@ -223,6 +223,11 @@ ni servidores gubernamentales en las pruebas públicas. Consulte la
 
 ## Preparación CRAN y siguientes pasos
 
+### Evidencia reciente y publicación (26 de diciembre de 2026)
+
+La [consolidación de evidencias y secuencia CRAN](FAMILY-RELEASE-EVIDENCE.md) documenta preflight de grafos R4 (143 tipos ordinarios / 147 fixtures), pruebas de ingestión estricta, metadatos de tipos de datos en seis versiones y 158/158 tipos de R5 con pruebas estructurales acotadas. Son **candidatos separados**, no una nueva ejecución unificada ni validación clínica. La [cadena de versiones ordinarias](https://github.com/f-slg/fhirstack/actions/runs/51990170863) aprobó 0/0/0 y dos Patient ficticios con fuentes exactas **anteriores** de core/build/ETL y fhirviews 0.5.1 publicado; falta integrar las correcciones posteriores con versiones publicadas. El [benchmark local V8/DuckDB](https://github.com/f-slg/fhirstack/actions/runs/51989127418) obtuvo CSV idénticos: 1k V8 .59s vs DuckDB .89s; 10k V8 1.77s vs DuckDB .93s, mayor memoria en DuckDB, tres procesos nuevos, un CPU, incluyendo inicio/lectura/escritura. [Entrega de agregados sintéticos para Dux](https://github.com/f-slg/fhirstack/tree/1936bab547792b05eb5a34f5abd0e2ede0c1f4b6) verificada sólo en R/DuckDB, no interfaz ni IA. Pendientes autorización de marca, dependencias publicadas y autorización de envío.
+
+
 El [PR #18 unificado de ETL](https://github.com/f-slg/fhiretl/pull/18) y [preflight propuesta 0.2.0](https://github.com/f-slg/fhiretl/tree/preflight/cran-fhiretl-0.2.0) son candidatos posteriores, no versiones publicadas. Sigue el orden de dependencias: corrección fhirviews, fhircore, fhirbuild compatible, fhiretl compatible y fhirstack tras pruebas finales.
 
 La rama [preflight propuesta 0.1.0](https://github.com/f-slg/fhirstack/blob/699cf023ba1786daedeb73d8ea27b34297455ed5/cran-comments.md)

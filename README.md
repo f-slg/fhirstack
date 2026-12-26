@@ -412,6 +412,11 @@ benchmark and candidate scripts are excluded from the R package tarball.
 
 ## 9. CRAN preparation and roadmap
 
+### Latest evidence and publication gates (December 26, 2026)
+
+The [consolidated evidence and CRAN family sequence](FAMILY-RELEASE-EVIDENCE.md) records the new exact, independently verified R4-complete graph preflight (143 ordinary types / 147 fixtures), strict ingestion gates, six-release datatype metadata and the R5 bounded structural probe for 158/158 types. These are **different candidate combinations**, not a new unified runtime or clinical validation. The [ordinary source release-chain check](https://github.com/f-slg/fhirstack/actions/runs/51990170863) passed 0/0/0 and two synthetic Patient rows using **earlier exact** proposed core/build/ETL archives and published fhirviews 0.5.1. Newer candidate fixes still need final published-version integration. The [local V8/DuckDB comparison](https://github.com/f-slg/fhirstack/actions/runs/51989127418) had identical CSV output: 1k V8 .59s vs DuckDB .89s; 10k V8 1.77s vs DuckDB .93s, higher DuckDB memory, three fresh processes, one CPU, startup/I/O included. [Dux synthetic aggregate handoff](https://github.com/f-slg/fhirstack/tree/1936bab547792b05eb5a34f5abd0e2ede0c1f4b6) tested in R/DuckDB only, not the GUI or AI. Trademark/branding authorization, final published dependencies and submission authorization remain pending.
+
+
 ETL [unified draft PR #18](https://github.com/f-slg/fhiretl/pull/18) and [proposed 0.2.0 preflight](https://github.com/f-slg/fhiretl/tree/preflight/cran-fhiretl-0.2.0) are later candidates, not published releases. The dependency order remains fhirviews correction, fhircore, compatible fhirbuild, compatible fhiretl, then fhirstack after final integration and release checks.
 
 A separate [proposed 0.1.0 preflight](https://github.com/f-slg/fhirstack/blob/699cf023ba1786daedeb73d8ea27b34297455ed5/cran-comments.md)
