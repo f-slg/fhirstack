@@ -1,0 +1,39 @@
+name: Local SQL-on-FHIR comparative synthetic benchmark
+on:
+  pull_request:
+    paths: ['tools/helios-bench/**', 'docs/HELIOS-CLI-BENCHMARK.md', '.github/workflows/helios-cli-benchmark.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: helios-cli-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/helios-local-sof-comparison'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact pinned fhirviews
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$(mktemp -d)"
+          trap 'rm -rf "$src"' EXIT
+          git init -q "$src/fhirviews"
+          git -C "$src/fhirviews" remote add origin https://github.com/f-slg/fhirviews.git
+          git -C "$src/fhirviews" -c credential.helper= fetch --depth=1 origin 364106e780db7719f5d8e84be09b21ceddd60be9
+          git -C "$src/fhirviews" checkout --detach FETCH_HEAD
+          test "$(git -C "$src/fhirviews" rev-parse HEAD)" = 364106e780db7719f5d8e84be09b21ceddd60be9
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8")); stopifnot(all(vapply(c("cli","httr2","jsonlite","rlang","V8"),requireNamespace,logical(1),quietly=TRUE)))'
+          R CMD INSTALL "$src/fhirviews"
+          Rscript -e 'stopifnot(as.character(packageVersion("fhirviews"))=="0.6.0")'
+      - name: Verify official CLI archive and compare local engines
+        shell: bash
+        run: bash tools/helios-bench/run.sh
