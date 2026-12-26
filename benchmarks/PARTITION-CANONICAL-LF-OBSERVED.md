@@ -1,0 +1,17 @@
+# Canonical LF record delimiter v2 — observed cross-platform partition preview
+
+**Diagnosis:** previous unchanged candidate a86ca5073dc1b1925d4b5d29b2594ec873b201b6 portable test [52019792365](https://github.com/f-slg/fhirstack/actions/runs/52019792365) succeeded within Windows and macOS, but Windows wire 2052 bytes and Unix 2034 bytes had different raw SHA. Independent Windows QA [52020199041](https://github.com/f-slg/fhirstack/actions/runs/52020199041) exact QA `4027ed91098e7b082ddf23a34d8f3e975e37345c`, unchanged runtime, logged actual CR=18 LF=18 CRLF=18 stray CR=0. Direct fhirbuild write of one six-resource partition had six CRLF. Removing only CR preceding LF in aggregate reproduced the exact prior macOS wire SHA a588f691950c7e0846e0629ee81b0c50b1c89ebcd29200cd6946eff420431951. This is a measured diagnosis, not inference.
+
+**Fix candidate:** fhirstack 0.1.0.9000 exact `176a279c9a38be0eb3d6e2646ae64f4d868cbb75`, separate development branch. At the stack preview boundary inspect raw bytes and permit CR only as a CRLF record delimiter; strip those CR bytes only, never re-encode JSON. Reject missing final LF, stray CR, empty/non-direct records and malformed JSON; strict reader validates actual ordered Type/id keys. Preserve raw and canonical output caps (raw before normalization), input caps, same global identity and closed partition rules, cleanup and worker policy. v2 manifest binds the explicit canonical LF record delimiter contract, exact ordered identity registry/per-partition fingerprints and aggregate canonical hash. Raw-source byte count, CRLF count and raw-source hashes are recorded separately outside portable manifest. v1 prior SHA remains exact to v1 output; not reinterpreted/replaced.
+
+**Verified:** [CI 52020670260](https://github.com/f-slg/fhirstack/actions/runs/52020670260) all three R4.6.2 jobs green first attempt and ordinary `R CMD check --no-manual --no-vignettes` Status OK (0E/0W/0N). Exact reviewed dependency pins unchanged: core445b4055b0412a659acb28b5ea611d4a5f8111d2/build061667b193224362cc84d54461fe465e9e81d385/views8c5f4805699398f66080965fe4de7cf87510d8de/ETL578397be5cc9244f49a06e347573ab5b06a74740.
+
+| Platform / job | Raw source bytes / CRLF delimiters | Canonical bytes |
+|---|---:|---:|
+| Linux x86_64 /160844045751 | 2034 /0 | 2034 |
+| macOS ARM /160844045964 | 2034 /0 | 2034 |
+| Windows x86_64 UCRT /160844046019 | 2052 /18 | 2034 |
+
+Every lane independently logged the **same** canonical wire hash `sha256:a588f691950c7e0846e0629ee81b0c50b1c89ebcd29200cd6946eff420431951` and manifest hash `sha256:b301cbfdce4fb812c501e75b2961b0f9a932523edf306072105680113d79aca8`. Same nine fictional families/three ordered partitions/eighteen resources/nine closed literal references, independently recomputed manifest and wire hashes, repeated serial preview exact within platform. LF/CRLF byte controls proved exact canonical record bytes, escaped CR and decimal 12.00 preserved; stray raw CR, missing LF, duplicate member, array instead of direct object, malformed JSON, mismatched identity refused. Existing global duplicate, dangling/cross-partition, pin and bounds refusal and no observed staging residue checks retained. Linux actual distinct two-worker parity and no-egress execution; Windows/macOS explicitly refuse unsupported two-worker execution and no Linux OS isolation assertion. No full scale run, no general arbitrary cross-platform conformance claim.
+
+Not part of the immutable five-source ordinary freeze, no main/CRAN/release, no real health data or official/clinical endorsement.
