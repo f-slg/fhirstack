@@ -101,7 +101,8 @@ jobs:
           cargo build --locked --release --manifest-path "$build/rust/er7/Cargo.toml" --bin fhirbuild-er7
           runner="$build/rust/er7/target/release/fhirbuild-er7.exe"
           test -f "$runner"
-          sha="$(sha256sum "$runner" | cut -d' ' -f1)"
+          sha="$(sha256sum < "$runner" | cut -d' ' -f1)"
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
           echo "Exact trusted runner observed sha256 $sha"
           echo "QA_ADT_RUNNER=$runner" >> "$GITHUB_ENV"
           echo "QA_ADT_RUNNER_SHA=$sha" >> "$GITHUB_ENV"
