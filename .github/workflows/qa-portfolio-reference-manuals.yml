@@ -1,0 +1,89 @@
+name: Four package reference manuals
+on:
+  push:
+    branches: [qa/portfolio-reference-manuals]
+    paths: ['.github/workflows/qa-portfolio-reference-manuals.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manuals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirviews
+          ref: 364106e780db7719f5d8e84be09b21ceddd60be9
+          path: sources/fhirviews
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirbuild
+          ref: 5daf912fe55df48e7f20b7c8cda103540d83495c
+          path: sources/fhirbuild
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhiretl
+          ref: 28c54a7c30345c650e18927e180d521fd59e1a1d
+          path: sources/fhiretl
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirstack
+          ref: f3a2cb3afd8204b61999b916b98fcfbd6674ae20
+          path: sources/fhirstack
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install identical distro TeX setup to verified fhircore manual
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-binaries poppler-utils
+          command -v pdflatex
+          command -v makeindex
+          command -v pdfinfo
+          command -v pdftotext
+      - name: Independent portfolio manual and source-package gates
+        shell: bash
+        run: |
+          set -uo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/portfolio-manuals.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          manual() {
+            local pkg="$1" version="$2" pin="$3" api1="$4" api2="$5"
+            local src="$GITHUB_WORKSPACE/sources/$pkg" d="$work/$pkg"
+            local out="$d/$pkg-$version-reference.pdf" txt="$d/reference.txt"
+            local tarball="$d/${pkg}_${version}.tar.gz" members="$d/members.txt"
+            mkdir -p "$d" || return 1
+            if [[ "$(git -C "$src" rev-parse HEAD)" != "$pin" ]]; then echo "BLOCKER $pkg source-pin-mismatch"; return 1; fi
+            if [[ "$(Rscript -e 'cat(read.dcf(commandArgs(TRUE)[1],fields="Version")[1,1])' "$src/DESCRIPTION")" != "$version" ]]; then echo "BLOCKER $pkg version-mismatch"; return 1; fi
+            printf 'SOURCE_PIN %s %s %s\n' "$pkg" "$version" "$pin"
+            if ! R_RD4PDF=times,hyper R CMD Rd2pdf --no-preview --output="$out" "$src"; then echo "BLOCKER $pkg Rd2pdf"; return 1; fi
+            if ! test -s "$out"; then echo "BLOCKER $pkg empty-pdf"; return 1; fi
+            local pages
+            pages="$(pdfinfo "$out" | awk '/^Pages:/ {print $2}')"
+            if ! [[ "$pages" =~ ^[0-9]+$ ]] || (( pages < 2 )); then echo "BLOCKER $pkg invalid-page-count"; return 1; fi
+            if ! pdftotext -layout "$out" "$txt" || ! test -s "$txt"; then echo "BLOCKER $pkg unreadable-pdf"; return 1; fi
+            if ! grep -Eq '^[[:space:]]*Index[[:space:]]*$' "$txt"; then echo "BLOCKER $pkg missing-index"; return 1; fi
+            if ! grep -Fq "$api1" "$txt" || ! grep -Fq "$api2" "$txt"; then echo "BLOCKER $pkg missing-api-text $api1 $api2"; return 1; fi
+            printf 'VERIFIED_PDF package=%s version=%s bytes=%s pages=%s sha256=%s index_api_text=%s,%s\n' "$pkg" "$version" "$(stat -c%s "$out")" "$pages" "$(sha256sum "$out" | cut -d' ' -f1)" "$api1" "$api2"
+            if ! (cd "$d" && R CMD build --no-build-vignettes "$src"); then echo "BLOCKER $pkg source-build"; return 1; fi
+            if ! test -s "$tarball" || ! tar -tzf "$tarball" > "$members"; then echo "BLOCKER $pkg unreadable-source-tarball"; return 1; fi
+            if grep -Ei '\.pdf$' "$members"; then
+              echo "BLOCKER $pkg PDF-in-source-tarball"; return 1
+            fi
+            printf 'VERIFIED_SOURCE package=%s bytes=%s members=%s bundled_pdf=none\n' "$pkg" "$(stat -c%s "$tarball")" "$(wc -l < "$members")"
+            rm -rf "$d"
+            return 0
+          }
+          failures=0
+          manual fhirviews 0.6.0 364106e780db7719f5d8e84be09b21ceddd60be9 fhir_active_connection fhir_auth_client || failures=$((failures+1))
+          manual fhirbuild 0.2.0 5daf912fe55df48e7f20b7c8cda103540d83495c build_resources build_model_schema || failures=$((failures+1))
+          manual fhiretl 0.2.0 28c54a7c30345c650e18927e180d521fd59e1a1d etl_run etl_preview_structural || failures=$((failures+1))
+          manual fhirstack 0.1.0 f3a2cb3afd8204b61999b916b98fcfbd6674ae20 stack_release_check stack_release_demo || failures=$((failures+1))
+          printf 'PORTFOLIO_MANUAL_RESULT passed=%s failed=%s\n' "$((4-failures))" "$failures"
+          test "$failures" -eq 0
