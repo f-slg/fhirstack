@@ -1,0 +1,64 @@
+name: Mixed closed R4 graph quality and scale
+on:
+  push:
+    branches: [qa/mixed-closed-graph-scale]
+    paths: ['benchmarks/mixed-graph-scale.R', '.github/workflows/mixed-graph-scale.yml']
+permissions:
+  contents: read
+jobs:
+  mixed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Explicit pinned dependencies
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          Rscript -e 'install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8"),dependencies=NA)'
+          Rscript -e 'for (p in c("fhirviews@8c5f4805699398f66080965fe4de7cf87510d8de","fhircore@af19c2e66c9910ada47d05b273dc464cea5b518f","fhirbuild@5d9c4b6a7c03db4170782bd53c7e37a344498c77","fhiretl@b07a3085ea22d09f749ba41f4b1524056eaba839","fhirstack@da5d9a733d95c18d5ad5c1103467e1e98f0949ce")) remotes::install_github(paste0("f-slg/",p),dependencies=NA,upgrade="never")'
+      - name: Gated synthetic no-egress scale
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          export QA_MIXED=true QA_HOST_NETNS="$(readlink /proc/self/ns/net)" QA_UID="$(id -u)"
+          echo "Runner $ImageOS $ImageVersion"
+          run_size() {
+            timeout "$2" /usr/bin/time -v sudo --preserve-env=PATH,R_LIBS_USER,QA_MIXED,QA_HOST_NETNS,QA_UID unshare --net -- sudo -u "$(id -un)" --preserve-env=PATH,R_LIBS_USER,QA_MIXED,QA_HOST_NETNS,QA_UID Rscript benchmarks/mixed-graph-scale.R "$1" "$work/$1.json"
+          }
+          run_size 10000 180s
+          # 100k only after the full 10k correctness gate and a conservative resource estimate.
+          if python3 - "$work/10000.json" 10 480 <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1])); scale=int(sys.argv[2]); wall=float(sys.argv[3])
+          avail=int(next(l.split()[1] for l in open('/proc/meminfo') if l.startswith('MemAvailable:')))
+          sec=x["total_seconds"]*scale; rss=x["process_peak_rss_kib"]*scale
+          print("GATE",scale,"projected_seconds",sec,"conservative_linear_rss_kib",rss,"available_kib",avail)
+          sys.exit(0 if x["status"]=="PASS" and sec<wall and rss<=0.70*avail else 1)
+          PY
+          then
+            run_size 100000 480s
+          else
+            echo "100k skipped by resource gate; 10k result retained."
+            exit 0
+          fi
+          # No speculative million: only actual 100k evidence and <=70% available memory, <15min.
+          if python3 - "$work/100000.json" 10 780 <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1])); scale=int(sys.argv[2]); wall=float(sys.argv[3])
+          avail=int(next(l.split()[1] for l in open('/proc/meminfo') if l.startswith('MemAvailable:')))
+          sec=x["total_seconds"]*scale; rss=x["process_peak_rss_kib"]*scale
+          print("GATE",scale,"projected_seconds",sec,"conservative_linear_rss_kib",rss,"available_kib",avail)
+          sys.exit(0 if x["status"]=="PASS" and sec<wall and rss<=0.70*avail else 1)
+          PY
+          then
+            run_size 1000000 870s
+          else
+            echo "1M skipped by resource gate; verified completed sizes retained."
+          fi
