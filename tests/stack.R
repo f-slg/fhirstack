@@ -54,3 +54,7 @@ if (identical(Sys.getenv("FHIRSTACK_RUN_INTEGRATION"), "true")) {
             result$repeated == "unchanged", nrow(result$rows) == 2L,
             !result$remote_writes)
 }
+
+# Exercise installed DESCRIPTION parsing as well as simulated metadata.
+self <- fhirstack:::.stack_metadata("fhirstack", .libPaths())
+stopifnot(identical(self$package, "fhirstack"), identical(self$version, "0.0.0.9000"))

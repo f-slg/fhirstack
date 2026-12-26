@@ -9,6 +9,7 @@ sizes <- unique(as.integer(args))
 if (any(sizes > 10000L) && !identical(Sys.getenv("FHIRSTACK_ALLOW_LARGE"), "true")) {
   stop("Large tests require FHIRSTACK_ALLOW_LARGE=true.")
 }
+print(stack_status(), row.names = FALSE)
 stopifnot(stack_check(strict = TRUE)$full_stack_ready)
 # Require a fresh process so that inspected metadata is the loaded version.
 stopifnot(!any(stack_manifest()$package %in% loadedNamespaces()))
