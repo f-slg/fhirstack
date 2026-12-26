@@ -1,0 +1,20 @@
+Package: fhirstack
+Type: Package
+Title: Reproducible FHIR Ecosystem Compatibility and Integration
+Version: 0.0.0.9000
+Authors@R: person("Ronald Fabricio", "Salas Guerrero",
+    email = "fabriciosalasguerrero@gmail.com",
+    role = c("aut", "cre", "cph"),
+    comment = c(ORCID = "0000-0001-5077-1522"))
+Description: Provides a versioned compatibility manifest, installed package
+    diagnostics, and explicit installation plan for a modular Health Level
+    Seven Fast Healthcare Interoperability Resources (FHIR) ecosystem in R.
+    An opt-in synthetic offline example connects resource construction with
+    transactional analytics. This development integration layer is not a
+    FHIR server, clinical validator or automatic installer.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Suggests: DBI, RSQLite
+URL: https://github.com/f-slg/fhirstack
+BugReports: https://github.com/f-slg/fhirstack/issues

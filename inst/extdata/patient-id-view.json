@@ -1,0 +1,9 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "fhirstack_synthetic_patient_ids",
+  "status": "active",
+  "resource": "Patient",
+  "select": [
+    {"column":[{"name":"id","path":"getResourceKey()","type":"id"}]}
+  ]
+}
