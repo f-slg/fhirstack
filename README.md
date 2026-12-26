@@ -308,7 +308,13 @@ as evidence rather than represented as one runtime. All errors/nonvalidated
 cases remain visible; acceptance at configured base validation is not
 national-profile or clinical certification.
 
+The later [final HAPI fixture union](https://github.com/f-slg/fhirviews/blob/cd70389c489a4380df4bee5de518f6e54106019f/docs/QA-R4-UNION-145-OF-146.csv) reached **145/146 concrete types with at least one accepted base fixture** across four separate exact test commits (130 original acceptances plus 4, 10 and 1 alternative acceptances). Parameters still has no accepted fixture. The original 15 errors and one not-validated case remain in the record; alternative fixtures do not establish universal validity of the original or other instances. All four runs and their source SHAs are listed in the [final independent evidence join](https://github.com/f-slg/fhirstack/tree/cd0716c5c342c41cc0b8c86b6683b1d60096aa9b/benchmarks/evidence/r4-agreement-51983323412).
+
 The independent [fhirbuild modern model probe matrix](https://github.com/f-slg/fhirbuild/actions/runs/51983465448) contains 776 concrete type/release probes across six modern releases; its R4 slice matches all 146 concrete types and 19/124 declaration levels. The observed R4 row ID-only probes were 32 accepted and 111 rejected for graph/required-field reasons, plus three separate special cases. Structural ID-only results were 2 accepted, 4 rejected and 140 unsupported. This is intentional fail-closed evidence, not evidence that 111 resource types cannot be constructed with required fields. See the [supplementary per-type join](https://github.com/f-slg/fhirstack/tree/205c351dab066d08123f44375b8b63d1b616aa44/benchmarks/evidence/r4-agreement-51983323412).
+
+An independent [full-domain R4 graph coverage test](https://github.com/f-slg/fhirbuild/actions/runs/51985124497) at code `69b219edd550fc701ae69f14a1665c571d9f52fe` used richer fixtures: **141/143 ordinary resource types** accepted, 145/147 fixtures accepted, 53 types with at least one closed graph (55 closed fixtures). Another 90 accepted fixtures had missing/external references; they are not closed graphs. ServiceRequest and Task failed at an unsupported contained-reference path. The [exact per-type source CSV](https://github.com/f-slg/fhirbuild/blob/3408604f2dd2aabcb362f03edc247b467fd5d94d/docs/evidence/r4-domain-graph-types.csv) is distinct from the ID-only probes and from the earlier unified candidate package.
+
+Separate ETL [R4B/R5 structural preview](https://github.com/f-slg/fhiretl/actions/runs/51984352544) and [DSTU2/STU3/R6-snapshot structural preview](https://github.com/f-slg/fhiretl/actions/runs/51984841511) gates each passed release-specific two-Patient/two-Observation examples, scoped replay, bounds and rejection. They do not establish all-resource support or conversion across these releases; R6 is explicitly a snapshot experiment.
 
 For source-engine experiments, see the separate
 [fhiretl repository](https://github.com/f-slg/fhiretl). For example the
@@ -414,7 +420,7 @@ are optional Suggests, not load-time installs or hard dependencies. The
 source archive excluded workflows/benchmarks and the explicit local demo
 was verified separately. This is not a submitted or accepted package:
 fhirbuild, fhiretl and fhircore still need compatible published CRAN releases,
-a refreshed manifest, final platform/manual/remote checks and owner approval.
+a refreshed manifest, final platform/manual/remote checks and owner approval. The [dependency-ordered CRAN family checklist](https://github.com/f-slg/fhirstack/blob/cd0716c5c342c41cc0b8c86b6683b1d60096aa9b/benchmarks/evidence/r4-agreement-51983323412/CRAN-FAMILY-SEQUENCE.md) links each separate package preflight, prioritizes the fhirviews correction, and records the remaining name/rights, package-version and final-archive gates without claiming submission approval.
 
 1. **Complete release hygiene:** standalone package tests and CRAN checks,
    correct dependency metadata and documentation; publish compatible

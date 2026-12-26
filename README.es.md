@@ -174,6 +174,10 @@ registró 130 fixtures aceptados (pueden tener advertencias), 15 con error
 y Parameters no validado. Son commits distintos, no un resultado del
 runtime unificado ni conformidad clínica.
 
+La [unión final de fixtures HAPI](https://github.com/f-slg/fhirviews/blob/cd70389c489a4380df4bee5de518f6e54106019f/docs/QA-R4-UNION-145-OF-146.csv) alcanzó **145/146 tipos concretos con al menos un fixture base aceptado** en cuatro ejecuciones y commits separados. Se conservan los 15 errores y un caso no validado originales; las alternativas no implican validez universal. Parameters sigue sin fixture aceptado.
+
+La [prueba independiente de grafos R4 de fhirbuild](https://github.com/f-slg/fhirbuild/actions/runs/51985124497) aceptó 141/143 tipos ordinarios y 145/147 fixtures; sólo 53 tipos tuvieron al menos un grafo cerrado (55 fixtures cerrados, 90 aceptados con referencias externas/faltantes). ServiceRequest y Task fueron rechazados por una referencia contenida no soportada. Los ensayos ETL independientes de [R4B/R5](https://github.com/f-slg/fhiretl/actions/runs/51984352544) y [DSTU2/STU3/R6 snapshot](https://github.com/f-slg/fhiretl/actions/runs/51984841511) aprobaron dos Patient y dos Observation por versión; no demuestran todos los recursos ni conversión. [Matriz final de evidencia, JSON/CSV](https://github.com/f-slg/fhirstack/tree/cd0716c5c342c41cc0b8c86b6683b1d60096aa9b/benchmarks/evidence/r4-agreement-51983323412).
+
 El ensayo independiente de [fhirbuild, 776 tipos/release](https://github.com/f-slg/fhirbuild/actions/runs/51983465448) coincide en todos los 146 concretos R4. Las pruebas ID-only de construcción tabular aceptaron 32 y rechazaron 111 por campos/grafo requeridos, más tres casos especiales. No representan 111 tipos imposibles de construir ni validación clínica. [CSV complementario](https://github.com/f-slg/fhirstack/tree/205c351dab066d08123f44375b8b63d1b616aa44/benchmarks/evidence/r4-agreement-51983323412).
 Los conectores DBI/Mongo/JDBC, versiones FHIR adicionales, HL7 v2/CDA y
 componentes nativos requieren evidencia propia e integración con los mismos
@@ -224,7 +228,7 @@ la demostración sintética explícita también pasó. Los paquetes acompañante
 se instalaron antes del check, no al cargar fhirstack. No equivale a
 aceptación CRAN: fhirbuild, fhiretl y fhircore aún requieren versiones
 compatibles publicadas, manifiesto final, controles de otras plataformas,
-manual y revisión/autorización antes de enviar.
+manual y revisión/autorización antes de enviar. [Orden y lista de publicación CRAN para los cinco paquetes](https://github.com/f-slg/fhirstack/blob/cd0716c5c342c41cc0b8c86b6683b1d60096aa9b/benchmarks/evidence/r4-agreement-51983323412/CRAN-FAMILY-SEQUENCE.md): prioridad a corrección de fhirviews; fhircore, fhirbuild, fhiretl y finalmente fhirstack con dependencias publicadas y pruebas finales.
 
 - Ejecutar pruebas de paquete y gates sintéticos en entornos aislados.
 - Revisar el código y la evidencia exacta antes de promover ramas candidatas.
