@@ -76,8 +76,20 @@ run_case <- function(n, seed = 20261226L, batch = 1000L) {
     fhirbuild::build_graph(list(patients = fhirbuild::build_source(
       dup, fhirbuild::build_mapping("Patient", fields = c(id = "patient_id")))))
     FALSE
-  }, error = function(e) inherits(e, "fhirbuild_identity_error"))
+  }, error = function(e) {
+    # The pinned fhirviews constructor rejects same-table duplicates first.
+    inherits(e, "fhirbuild_identity_error") ||
+      (inherits(e, "fhirviews_error_mapeo") && identical(e$campo, "id") &&
+         grepl("unico", conditionMessage(e), fixed = TRUE))
+  })
   check(duplicate_rejected, "Duplicate source identities were not rejected.")
+  cross_source_rejected <- tryCatch({
+    mapping <- fhirbuild::build_mapping("Patient", fields = c(id = "patient_id"))
+    one <- fhirbuild::build_source(dup[1L, , drop = FALSE], mapping)
+    fhirbuild::build_graph(list(source_a = one, source_b = one))
+    FALSE
+  }, error = function(e) inherits(e, "fhirbuild_identity_error"))
+  check(cross_source_rejected, "Cross-source duplicate identities were not rejected.")
   data.frame(seed = seed, input_rows = n, graph_identities = n,
              ndjson_bytes = ndjson_bytes, extracted_rows = nrow(rows),
              checkpoint_resources = cp$resources, checkpoint_rows = cp$rows,
@@ -85,6 +97,7 @@ run_case <- function(n, seed = 20261226L, batch = 1000L) {
              write_seconds = write_seconds, etl_seconds = load_seconds,
              repeat_seconds = repeat_seconds, total_seconds = clock() - total,
              duplicate_rejected = duplicate_rejected,
+             cross_source_rejected = cross_source_rejected,
              rollback_preserved = rejected, replay_status = repeated$status,
              status = "PASS", stringsAsFactors = FALSE)
 }
