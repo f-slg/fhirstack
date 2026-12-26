@@ -50,3 +50,11 @@ differences and runtime blockers are to be reported. This tiny fixture
 cannot establish performance superiority, broad conformance, production
 readiness or government endorsement: independent endpoint, profile,
 security, authorization, larger workloads and reproducibility gates remain.
+
+Pinned HFS REST [run handler](https://github.com/HeliosSoftware/hfs/blob/79dc71e5f0a647a252cb4159f97fb073f1f2edce/crates/rest/src/handlers/sof/run.rs)
+and [FHIR response formatter](https://github.com/HeliosSoftware/hfs/blob/79dc71e5f0a647a252cb4159f97fb073f1f2edce/crates/sof/src/fhir_format.rs)
+specify a FHIR Binary envelope when Accept is application/fhir+json and the
+explicit format is flat JSON. This experiment verifies the exact Binary shape,
+bare contentType=application/json and bounded base64 payload, then decodes
+the JSON array without coercing row values. No generic alternative envelope
+or output-shape guessing is permitted.

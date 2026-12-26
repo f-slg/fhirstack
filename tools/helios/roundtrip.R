@@ -94,14 +94,29 @@ run_local <- function(records,v) {
 run_helios <- function(v) {
   out <- fhirviews::fhir_send_request(con,"POST","$sql-run",
     params=list("_format"="application/json"),
-    headers=list(Accept="application/json"),
+    headers=list(Accept="application/fhir+json"),
     body=list(resourceType="Parameters",
               parameter=list(list(name="subjectResource",resource=v))))
   stopifnot(attr(out,"status")==200L)
   text <- attr(out,"texto")
-  rows <- jsonlite::parse_json(text,simplifyVector=FALSE)
+  envelope <- jsonlite::parse_json(text,simplifyVector=FALSE)
+  # Pinned REST handler explicitly uses a FHIR Binary envelope when
+  # Accept=application/fhir+json and _format selects flat JSON.
+  stopifnot(is.list(envelope),!anyDuplicated(names(envelope)),
+    setequal(names(envelope),c("resourceType","contentType","data")),
+    identical(envelope$resourceType,"Binary"),
+    identical(envelope$contentType,"application/json"),
+    is.character(envelope$data),length(envelope$data)==1L,
+    nchar(envelope$data)<=1048576L,nchar(envelope$data)%%4L==0L,
+    grepl("^[A-Za-z0-9+/]+={0,2}$",envelope$data))
+  payload <- jsonlite::base64_dec(envelope$data)
+  stopifnot(!any(payload==as.raw(0L)))
+  json <- rawToChar(payload)
+  stopifnot(validUTF8(json))
+  rows <- jsonlite::parse_json(json,simplifyVector=FALSE)
   stopifnot(is.list(rows),is.null(names(rows)),length(rows)==2L,
             all(vapply(rows,is.list,logical(1))))
+  cat("Verified documented application/json FHIR Binary envelope.\n")
   runner <- attr(out,"headers")[["x-hfs-runner"]]
   cat("Helios SOF runner: ",if(is.null(runner))"not reported" else runner,"\n",sep="")
   rows
@@ -135,12 +150,32 @@ compare_strings <- function(records,v,columns,expected_ids,expected_values) {
   stopifnot(identical(local,remote),identical(local,expected_rows))
   cat("Exact typed canonical SQL-on-FHIR parity ",v$resource,": ",length(local)," rows.\n",sep="")
 }
-compare_strings(patients,patient_view,c("id","gender"),pids,gender)
-compare_strings(observations,obs_view,c("id","subject_reference"),oids,paste0("Patient/",pids))
-
 cols <- c("id","subject_reference","quantity")
 local_decimal <- canonical(rows_from_df(run_local(observations,decimal_view),cols),
                             cols,c("character","character","numeric"))
+# ETL uses raw server readback text (not re-serialized R numeric data), local
+# NDJSON only and in-memory SQLite. Strip physical line breaks only because
+# this small controlled fixture has no literal newline payload.
+nd <- tempfile(fileext=".ndjson")
+on.exit(unlink(nd),add=TRUE)
+wire <- vapply(observations,function(x) gsub("[\r\n]","",x$wire),character(1))
+stopifnot(identical(lapply(wire,jsonlite::parse_json,simplifyVector=FALSE),
+                    lapply(observations,function(x)x$data)))
+writeLines(wire,nd,useBytes=TRUE)
+db <- DBI::dbConnect(RSQLite::SQLite(),":memory:")
+on.exit(DBI::dbDisconnect(db),add=TRUE)
+one <- fhiretl::etl_run(nd,decimal_view,db,"helios_observations",batch_size=1L)
+again <- fhiretl::etl_run(nd,decimal_view,db,"helios_observations",batch_size=1L)
+checkpoint <- fhiretl::etl_checkpoint(db,"helios_observations")
+rows <- canonical(rows_from_df(DBI::dbReadTable(db,"helios_observations"),cols),
+                  cols,c("character","character","numeric"))
+stopifnot(one$status=="committed",again$status=="unchanged",
+          checkpoint$rows==2,checkpoint$resources==2,
+          identical(rows,local_decimal))
+cat("ETL committed then unchanged on replay; resources=2, rows=2; exact typed local/SQLite reconciliation.\n")
+compare_strings(patients,patient_view,c("id","gender"),pids,gender)
+compare_strings(observations,obs_view,c("id","subject_reference"),oids,paste0("Patient/",pids))
+
 remote_decimal <- run_helios(decimal_view)
 ids <- vapply(remote_decimal,function(x)x$id,character(1))
 remote_decimal <- remote_decimal[order(ids,method="radix")]
@@ -163,26 +198,6 @@ typed_decimal_equal <- all(vapply(remote_values,is.numeric,logical(1))) &&
 cat("SQL-on-FHIR decimal numeric parity 2/2; Helios output storage=",
   paste(remote_storage,collapse=","),"; typed canonical parity=",typed_decimal_equal,"\n",sep="")
 
-# ETL uses raw server readback text (not re-serialized R numeric data), local
-# NDJSON only and in-memory SQLite. Strip physical line breaks only because
-# this small controlled fixture has no literal newline payload.
-nd <- tempfile(fileext=".ndjson")
-on.exit(unlink(nd),add=TRUE)
-wire <- vapply(observations,function(x) gsub("[\r\n]","",x$wire),character(1))
-stopifnot(identical(lapply(wire,jsonlite::parse_json,simplifyVector=FALSE),
-                    lapply(observations,function(x)x$data)))
-writeLines(wire,nd,useBytes=TRUE)
-db <- DBI::dbConnect(RSQLite::SQLite(),":memory:")
-on.exit(DBI::dbDisconnect(db),add=TRUE)
-one <- fhiretl::etl_run(nd,decimal_view,db,"helios_observations",batch_size=1L)
-again <- fhiretl::etl_run(nd,decimal_view,db,"helios_observations",batch_size=1L)
-checkpoint <- fhiretl::etl_checkpoint(db,"helios_observations")
-rows <- canonical(rows_from_df(DBI::dbReadTable(db,"helios_observations"),cols),
-                  cols,c("character","character","numeric"))
-stopifnot(one$status=="committed",again$status=="unchanged",
-          checkpoint$rows==2,checkpoint$resources==2,
-          identical(rows,local_decimal))
-cat("ETL committed then unchanged on replay; resources=2, rows=2; exact typed local/SQLite reconciliation.\n")
 # Wire precision and SOF decimal storage are reported, not hidden. Fail the
 # decimal precision gate if the FHIR resource's original lexical number changed;
 # a SQL-on-FHIR output storage-type difference is separately classified.
