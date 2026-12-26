@@ -1,0 +1,39 @@
+name: One-time 100k stable synthetic scale
+on:
+  push:
+    branches: [experimental-scale-100k-once]
+    paths: ['.github/workflows/scale-100k-once.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: fhirstack-scale-100k-once
+  cancel-in-progress: true
+jobs:
+  synthetic-100k:
+    if: github.repository == 'f-slg/fhirstack' && github.ref == 'refs/heads/experimental-scale-100k-once'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact verified stable baseline
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install.packages(c("remotes", "DBI", "RSQLite"))
+          remotes::install_version("fhirviews", version = "0.5.1", upgrade = "never")
+          remotes::install_github("f-slg/fhirbuild@e844fce036fe97e4e27c83409303726e1787db97", upgrade = "never")
+          remotes::install_github("f-slg/fhiretl@1b133866718fd2360b0523b0f95a341c8f176661", upgrade = "never")
+          remotes::install_github("f-slg/fhircore@566d1e37f53fc86b8ea52c3c55ab63e4edc7099d", upgrade = "never")
+          stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", ".")) == 0L)
+      - name: Reconcile 100k synthetic patients once and measure peak RSS
+        shell: bash
+        run: |
+          set -euo pipefail
+          FHIRSTACK_ALLOW_LARGE=true /usr/bin/time -v Rscript benchmarks/stack-scale.R 100000
