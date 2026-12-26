@@ -122,15 +122,58 @@ run <- function() {
     if(type%in%c("Observation","Immunization","DiagnosticReport")) stopifnot(identical(tab$encounter_ref[ix],paste0("Encounter/",dat$e)))
     if(type=="DiagnosticReport") stopifnot(identical(tab$obs_ref[ix],paste0("Observation/",dat$o)))
   }
-  # SQL joins provide a separate zero-orphan check, including all 8 reference edges.
+  # Independent zero-orphan SQL verification: use exact literal keys in TEMP
+  # primary-key tables so equality seeks preserve the previous concatenation
+  # semantics without evaluating the right-hand expression for each row pair.
   targets <- list(c("encounter","patient_ref","patient","Patient/"),c("observation","patient_ref","patient","Patient/"),
     c("observation","encounter_ref","encounter","Encounter/"),c("immunization","patient_ref","patient","Patient/"),
     c("immunization","encounter_ref","encounter","Encounter/"),c("diagnosticreport","patient_ref","patient","Patient/"),
     c("diagnosticreport","encounter_ref","encounter","Encounter/"),c("diagnosticreport","obs_ref","observation","Observation/"))
-  for(a in targets) {
-    sql <- sprintf("SELECT COUNT(*) AS orphan FROM demo_%s a LEFT JOIN demo_%s b ON a.%s='%s'||b.id WHERE b.id IS NULL",a[1],a[3],a[2],a[4])
-    stopifnot(DBI::dbGetQuery(db,sql)$orphan==0)
+  compare <- identical(Sys.getenv("QA_COMPARE_INTEGRITY"),"true")
+  stopifnot(!compare || N==10000L)
+  old_sql <- function(a) sprintf("SELECT COUNT(*) AS orphan FROM demo_%s a LEFT JOIN demo_%s b ON a.%s='%s'||b.id WHERE b.id IS NULL",a[1],a[3],a[2],a[4])
+  new_sql <- function(a) sprintf("SELECT COUNT(*) AS orphan FROM demo_%s a LEFT JOIN demo_ref_%s b ON a.%s=b.full_key WHERE b.full_key IS NULL",a[1],a[3],a[2])
+  old_time <- NA_real_
+  if(compare) {
+    t_old <- clock()
+    for(a in targets) {
+      sql <- old_sql(a)
+      plan <- DBI::dbGetQuery(db,paste("EXPLAIN QUERY PLAN",sql))$detail
+      cat("OLD_PLAN",a[1],a[2],paste(plan,collapse=" | "),"\n")
+      stopifnot(any(grepl("SCAN b",plan,fixed=TRUE)),DBI::dbGetQuery(db,sql)$orphan==0L)
+    }
+    old_time <- clock()-t_old
   }
+  t_new <- clock()
+  key_defs <- unique(lapply(targets,function(a)a[c(3,4)]))
+  for(a in key_defs) {
+    DBI::dbExecute(db,sprintf("CREATE TEMP TABLE demo_ref_%s(full_key TEXT PRIMARY KEY) WITHOUT ROWID",a[1]))
+    DBI::dbExecute(db,sprintf("INSERT INTO demo_ref_%s(full_key) SELECT '%s'||id FROM demo_%s",a[1],a[2],a[1]))
+    stopifnot(DBI::dbGetQuery(db,sprintf("SELECT COUNT(*) AS n FROM demo_ref_%s",a[1]))$n==n)
+  }
+  for(a in targets) {
+    sql <- new_sql(a)
+    plan <- DBI::dbGetQuery(db,paste("EXPLAIN QUERY PLAN",sql))$detail
+    cat("NEW_PLAN",a[1],a[2],paste(plan,collapse=" | "),"\n")
+    stopifnot(any(grepl("SEARCH b USING PRIMARY KEY",plan,fixed=TRUE)),DBI::dbGetQuery(db,sql)$orphan==0L)
+  }
+  new_time <- clock()-t_new
+  if(compare) {
+    # Same read-only positive and deliberate negative on an isolated probe table.
+    # Probe each unique target resource type, without changing the ETL output.
+    DBI::dbExecute(db,"CREATE TEMP TABLE demo_orphan_probe(ref TEXT)")
+    for(a in key_defs) {
+      DBI::dbExecute(db,"DELETE FROM demo_orphan_probe")
+      DBI::dbExecute(db,sprintf("INSERT INTO demo_orphan_probe(ref) SELECT '%s'||id FROM demo_%s LIMIT 1",a[2],a[1]))
+      DBI::dbExecute(db,"INSERT INTO demo_orphan_probe(ref) VALUES(?)",params=list(paste0(a[2],"synthetic-no-match-qa")))
+      old_neg <- sprintf("SELECT COUNT(*) AS n FROM demo_orphan_probe a LEFT JOIN demo_%s b ON a.ref='%s'||b.id WHERE b.id IS NULL",a[1],a[2])
+      new_neg <- sprintf("SELECT COUNT(*) AS n FROM demo_orphan_probe a LEFT JOIN demo_ref_%s b ON a.ref=b.full_key WHERE b.full_key IS NULL",a[1])
+      stopifnot(DBI::dbGetQuery(db,old_neg)$n==1L,DBI::dbGetQuery(db,new_neg)$n==1L)
+      cat("ORPHAN_NEGATIVE",a[1],"old=1 new=1\n")
+    }
+    DBI::dbExecute(db,"DROP TABLE demo_orphan_probe")
+  }
+  cat("JOIN_TIMING old_seconds",old_time,"indexed_key_build_plus_join_seconds",new_time,"\n")
   integrity <- clock()-t; measure(t,"integrity")
   t <- clock()
   for(type in types) {
@@ -155,7 +198,7 @@ run <- function() {
   result <- list(status="PASS",resources=N,families=n,closed_refs=n*8L,chunk_resources=chunk*5L,
                  graph_total=count,ndjson_bytes=bytes,projected_rows=sum(vapply(rows,nrow,integer(1L))),
                  checkpoint_rows=sum(vapply(cps,function(cp)as.numeric(cp$rows),numeric(1L))),
-                 build_seconds=btime,write_seconds=wtime,etl_seconds=loadtime,integrity_seconds=integrity,
+                 build_seconds=btime,write_seconds=wtime,etl_seconds=loadtime,integrity_seconds=integrity,old_sql_join_seconds=old_time,indexed_sql_join_seconds=new_time,
                  replay_seconds=replaytime,total_seconds=clock()-start0,process_peak_rss_kib=hwm(),
                  replay_unchanged=TRUE,rollback_preserved=TRUE,dangling_rejected=TRUE)
   jsonlite::write_json(result,result_path,auto_unbox=TRUE,digits=NA)
