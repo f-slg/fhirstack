@@ -24,6 +24,38 @@
 .stack_partition_limit <- function(x, cap) is.numeric(x)&&length(x)==1L&&
   is.null(attributes(x))&&!is.na(x)&&is.finite(x)&&x==floor(x)&&x>=1&&x<=cap
 
+# Normalize only a literal delimiter CR immediately followed by LF. Inspect
+# the exact output with strict reader; never reserialize resource JSON.
+.stack_partition_lf <- function(raw, keys, partition) {
+  if(!is.raw(raw)||!length(raw)||raw[[length(raw)]]!=as.raw(10L))
+    .stack_partition_stop("malformed_partition_wire",partition)
+  cr<-which(raw==as.raw(13L));lf<-which(raw==as.raw(10L))
+  if(length(cr)&&(!all(cr<length(raw))||!all((cr+1L)%in%lf)))
+    .stack_partition_stop("stray_raw_cr",partition)
+  wire<-if(length(cr))raw[-cr] else raw
+  ends<-which(wire==as.raw(10L))
+  starts<-c(1L,utils::head(ends,-1L)+1L)
+  # Each physical record is a single direct compact resource object, not
+  # a JSON array, multiline object, empty line or flattened Bundle.
+  if(length(ends)!=length(keys)||any(ends-starts<2L)||
+     !all(wire[starts]==as.raw(123L))||!all(wire[ends-1L]==as.raw(125L)))
+    .stack_partition_stop("malformed_partition_wire",partition)
+  parsed<-tryCatch(fhirviews::fhir_resources_strict(wire,source="text",
+     max_bytes=4194304L),error=function(e) NULL)
+  if(is.null(parsed)||length(parsed)!=length(keys))
+    .stack_partition_stop("malformed_partition_wire",partition)
+  observed<-vapply(seq_along(parsed),function(i) {
+    r<-parsed[[i]]
+    if(!.stack_partition_scalar(r[["resourceType"]])||
+       !.stack_partition_scalar(r[["id"]]))return("")
+    paste(r[["resourceType"]],r[["id"]],sep="/")
+  },character(1L))
+  if(!identical(observed,keys))
+    .stack_partition_stop("partition_wire_identity_mismatch",partition)
+  list(wire=wire,raw_bytes=length(raw),crlf_delimiters=length(cr),
+       raw_wire_sha256=fhircore::core_wire_fingerprint(raw))
+}
+
 #' Plan or explicitly preview bounded independent closed R4 graph partitions.
 #' @export
 stack_partition_preview <- function(partitions, source_scope, run=FALSE,
@@ -68,7 +100,7 @@ stack_partition_preview <- function(partitions, source_scope, run=FALSE,
   if(sum(rows)>max_total_rows||sum(sizes)>max_total_bytes)
     .stack_partition_stop("total_input_limit")
   pins<-.stack_partition_pins()
-  plan<-list(contract="fhirstack-closed-partition-preview-v1",
+  plan<-list(contract="fhirstack-closed-partition-preview-v2",
     status="plan",source_scope=source_scope,partition_order=names(partitions),
     input_rows=as.integer(rows),estimated_input_bytes=sizes,
     workers=as.integer(workers),engine_shas=pins,
@@ -77,7 +109,7 @@ stack_partition_preview <- function(partitions, source_scope, run=FALSE,
       max_partition_bytes=as.integer(max_partition_bytes),
       max_total_bytes=as.integer(max_total_bytes)),
     global_identity_rule="exact Type/id unique across all partitions",
-    output="raw NDJSON preview only",remote_writes=FALSE,clinical_validation=FALSE)
+    output="canonical LF-delimited NDJSON preview only",remote_writes=FALSE,clinical_validation=FALSE)
   # The default is plan-only: no namespace load, file or worker creation.
   if(!run) return(plan)
   if(!is.character(expected_engine_shas)||anyNA(expected_engine_shas)||
@@ -107,7 +139,8 @@ stack_partition_preview <- function(partitions, source_scope, run=FALSE,
       .stack_partition_stop("loaded_engine_pin_mismatch")
   }
   if(!all(c("build_graph","build_manifest","build_write")%in%getNamespaceExports("fhirbuild"))||
-     !"core_wire_fingerprint"%in%getNamespaceExports("fhircore"))
+     !"core_wire_fingerprint"%in%getNamespaceExports("fhircore")||
+     !"fhir_resources_strict"%in%getNamespaceExports("fhirviews"))
     .stack_partition_stop("engine_api_mismatch")
   # Pure preview: private staging directory is owned by the parent. Children
   # write only internal fixed-index files; no caller path or publication.
@@ -134,11 +167,12 @@ stack_partition_preview <- function(partitions, source_scope, run=FALSE,
     if(length(n)!=1L||is.na(n)||n<1||n>max_partition_bytes)
       .stack_partition_stop("partition_output_limit",i)
     raw<-readBin(file,"raw",n=as.integer(n))
-    if(length(raw)!=n||raw[[length(raw)]]!=as.raw(10L)||
-       sum(raw==as.raw(10L))!=length(keys))
-      .stack_partition_stop("partition_wire_count_mismatch",i)
+    if(length(raw)!=n) .stack_partition_stop("partition_wire_count_mismatch",i)
+    checked<-.stack_partition_lf(raw,keys,i)
     list(ok=TRUE,index=i,pid=Sys.getpid(),keys=keys,reference_count=nrow(refs),
-      wire=raw,wire_sha256=fhircore::core_wire_fingerprint(raw))
+      wire=checked$wire,wire_sha256=fhircore::core_wire_fingerprint(checked$wire),
+      raw_bytes=checked$raw_bytes,crlf_delimiters=checked$crlf_delimiters,
+      raw_wire_sha256=checked$raw_wire_sha256)
   },error=function(e) {
     # Existing graph errors may contain identifiers; use a fixed coarse
     # reason and ordinal only rather than preserving the nested condition.
@@ -164,7 +198,9 @@ stack_partition_preview <- function(partitions, source_scope, run=FALSE,
   if(anyNA(pids)||length(unique(pids))!=as.integer(workers)||
      (workers==2L&&any(pids==Sys.getpid()))) .stack_partition_stop("worker_count_mismatch")
   sizes<-vapply(results,function(x)length(x$wire),integer(1L))
-  if(sum(sizes)>max_total_bytes) .stack_partition_stop("total_output_limit")
+  raw_sizes<-vapply(results,function(x)x$raw_bytes,integer(1L))
+  if(sum(sizes)>max_total_bytes||sum(raw_sizes)>max_total_bytes)
+    .stack_partition_stop("total_output_limit")
   keys<-unlist(lapply(results,function(x)x$keys),use.names=FALSE)
   if(length(keys)!=sum(rows)||anyDuplicated(keys))
     .stack_partition_stop("global_identity_collision")
@@ -178,16 +214,20 @@ stack_partition_preview <- function(partitions, source_scope, run=FALSE,
     local_references=refs,bytes=sizes,wire_sha256=hashes,stringsAsFactors=FALSE)
   # Canonical line contract uses validated ASCII labels, hashes and integers.
   # Worker count, PID and execution timing excluded from manifest fingerprint.
-  manifest_lines<-c("fhirstack-closed-partition-preview-v1",source_scope,
+  manifest_lines<-c("fhirstack-closed-partition-preview-v2","wire=ndjson-lf-record-delimiters-v1",source_scope,
     paste(names(pins),pins,sep="="),paste(summary$partition,summary$resources,
        summary$local_references,summary$bytes,summary$wire_sha256,sep="|"),
     paste(registry$partition,registry$key,sep="|"),wire_sha)
-  manifest<-list(contract="fhirstack-closed-partition-preview-v1",
-    source_scope=source_scope,engine_shas=pins,partitions=summary,
+  manifest<-list(contract="fhirstack-closed-partition-preview-v2",
+    wire_contract="ndjson-lf-record-delimiters-v1",source_scope=source_scope,engine_shas=pins,partitions=summary,
     resources=length(keys),local_references=sum(refs),
     bytes=length(wire),wire_sha256=wire_sha,
     manifest_sha256=fhircore::core_wire_fingerprint(paste(manifest_lines,collapse="\n")),
     remote_writes=FALSE,clinical_validation=FALSE)
+  raw_source<-data.frame(partition=names(partitions),bytes=raw_sizes,
+    crlf_delimiters=vapply(results,function(x)x$crlf_delimiters,integer(1L)),
+    raw_wire_sha256=vapply(results,function(x)x$raw_wire_sha256,character(1)),
+    stringsAsFactors=FALSE)
   list(status="preview_complete",workers=as.integer(workers),manifest=manifest,
-       identities=registry,ndjson=wire)
+       identities=registry,ndjson=wire,raw_source=raw_source)
 }

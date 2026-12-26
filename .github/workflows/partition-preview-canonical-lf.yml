@@ -1,0 +1,61 @@
+name: Canonical LF partition API v2 portability
+on:
+  push:
+    branches: [candidate/partition-preview-canonical-lf]
+    paths: ['R/partition-preview.R','man/stack_partition_preview.Rd','benchmarks/partition-preview-canonical-lf.R','.github/workflows/partition-preview-canonical-lf.yml']
+permissions:
+  contents: read
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PARTITION_PORTABLE_QA: 'true'
+      _R_CHECK_CRAN_INCOMING_REMOTE_: 'false'
+      _R_CHECK_FORCE_SUGGESTS_: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Verify runner architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          Rscript -e 'cat(R.version.string,R.version$platform,"\n"); if(Sys.info()[["sysname"]]=="Darwin") stopifnot(grepl("aarch64",R.version$platform))'
+      - name: Install exact reviewed development dependencies
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2"),dependencies=NA)
+          pins <- c(fhirviews="8c5f4805699398f66080965fe4de7cf87510d8de",fhircore="445b4055b0412a659acb28b5ea611d4a5f8111d2",fhirbuild="061667b193224362cc84d54461fe465e9e81d385",fhiretl="578397be5cc9244f49a06e347573ab5b06a74740")
+          for(p in names(pins)){
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[p]),dependencies=NA,upgrade="never",build_vignettes=FALSE)
+            d<-packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+            cat("PIN",p,d$Version,d$RemoteSha,"\n")
+          }
+      - name: Build and check unchanged candidate, serial synthetic preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD build --no-build-vignettes .
+          R CMD check --no-manual --no-vignettes fhirstack_0.1.0.9000.tar.gz
+          cat fhirstack.Rcheck/00check.log
+          test -z "$(grep -E 'Status: .*ERROR|Status: .*WARNING' fhirstack.Rcheck/00check.log || true)"
+          R CMD INSTALL fhirstack_0.1.0.9000.tar.gz
+          if [[ "$(uname -s)" == Linux ]]; then
+            uid="$(id -u)"; gid="$(id -g)"
+            sudo unshare --net -- setpriv --reuid "$uid" --regid "$gid" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 PARTITION_PORTABLE_QA=true bash -ec 'test "$(ip -o link show | awk -F "[: ]+" "{print \$2}")" = lo; test -z "$(ip -o route show)"; test -z "$(ip -6 -o route show)"; Rscript --vanilla benchmarks/partition-preview-canonical-lf.R'
+          else
+            Rscript --vanilla benchmarks/partition-preview-canonical-lf.R
+          fi

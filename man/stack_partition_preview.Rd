@@ -25,13 +25,13 @@ preview. ETL metadata pin is recorded, but ETL is not executed.}
 \item{max_partition_rows,max_total_rows}{Input row bounds (maximum 1000 per
 partition and 4000 total).}
 \item{max_partition_bytes,max_total_bytes}{Bounds on estimated input
-object size and produced wire bytes, maximum 4 MiB per partition and
+object size and both produced raw and canonical wire bytes, maximum 4 MiB per partition and
 16 MiB total. Not a heap or CPU sandbox.}
 }
 \description{Explicit local synthetic-only R4 graph preview using reviewed
 development engines. Constructs and checks each independent partition with
 closed literal relative references, rejects global duplicate Type/id keys,
-and returns ordered raw NDJSON and a manifest only after every partition
+and returns ordered canonical LF-delimited raw NDJSON and a manifest only after every partition
 succeeds. Never accepts output paths or publishes to a destination.}
 \details{The first contract supports ordinary local literal references to
 resources in the same partition. Contained, history, cross-partition or
@@ -47,13 +47,21 @@ resource store, or production transport. Native threads do not call R APIs.
 No network or dependency installation performed. Installed metadata pins
 are not cryptographic binary attestations.
 
-Manifest fingerprint binds contract, scope, reviewed engine SHA pins, ordered
+The v2 wire contract changes only CRLF record delimiters to LF at the stack
+boundary, rejects stray raw CR and malformed/non-direct records, validates
+strict parsed identity order and never reserializes JSON content. Raw source
+byte counts, CRLF counts and per-partition hashes remain in a separate
+raw_source table (not part of the portable manifest); raw caps are checked
+before normalization and both aggregate raw and canonical caps are checked.
+The v1 experimental raw-wire manifest is distinct and not silently reused.
+
+Manifest fingerprint binds contract, wire contract, scope, reviewed engine SHA pins, ordered
 per-partition counts, wire hashes and full ordered global identity registry
 and aggregate wire hash. Execution PID, worker count and timings are
 excluded so serial and parallel previews of identical wire agree. This
 fingerprint is not original database source attestation.}
 \value{For plan: bounds, source scope, expected engine SHAs, requested
-worker count and estimated sizes. For execution: complete raw NDJSON,
+worker count and estimated sizes. For execution: complete canonical LF-delimited raw NDJSON,
 ordered identity registry, manifest with per-partition checks and SHA-256
-fingerprints. On failure, a redacted fhirstack_partition_error with fixed
+fingerprints and separate source raw-byte audit metadata. On failure, a redacted fhirstack_partition_error with fixed
 reason code and ordinal, no partial result.}
