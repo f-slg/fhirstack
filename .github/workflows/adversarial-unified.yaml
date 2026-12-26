@@ -1,0 +1,65 @@
+name: exact unified adversarial edge gates
+on:
+  push:
+    branches: [qa/unified-adversarial-0.1]
+    paths: ['tests/adversarial-unified.R','tests/adversarial-minimal.R','.github/workflows/adversarial-unified.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: unified-adversarial-qa
+  cancel-in-progress: true
+jobs:
+  adversarial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VIEW_SHA: '672ada20e29a878cd34ea05a5efcc4d6674c1f09'
+      CORE_SHA: '05c2a73b8d82678a2fbaabf9ca66baee63d4e351'
+      BUILD_SHA: 'aaf806d2fed32e33661aeb9c75aa7b5ccb1df7a3'
+      ETL_SHA: '9b26861cccd4f8d8022851e7b53f5c5ad8290c42'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact development candidates into isolated CI library
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        shell: Rscript {0}
+        run: |
+          install.packages(c("remotes","rcmdcheck","DBI","RSQLite","digest","jsonlite"))
+          pins <- c(fhirviews=Sys.getenv("VIEW_SHA"),fhircore=Sys.getenv("CORE_SHA"),
+                    fhirbuild=Sys.getenv("BUILD_SHA"),fhiretl=Sys.getenv("ETL_SHA"))
+          for (p in names(pins)) {
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[[p]]),
+              dependencies=NA,upgrade="never",build_vignettes=FALSE,
+              auth_token=Sys.getenv("GITHUB_PAT"))
+            d <- utils::packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),
+                      identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+            cat("Exact",p,d$Version,d$RemoteSha,"\n")
+          }
+
+      - name: Install exact stack in standard and stack-only libraries
+        run: |
+          R CMD INSTALL .
+          mkdir "$RUNNER_TEMP/stack-only"
+          R CMD INSTALL --library="$RUNNER_TEMP/stack-only" .
+      - name: Run tests without a network namespace route
+        shell: bash
+        run: |
+          set -euo pipefail
+          rscript="$(command -v Rscript)"
+          libs="$("$rscript" -e 'cat(paste(.libPaths(),collapse=":"))')"
+          # New network namespace with only loopback (no egress). No privileged
+          # R execution, no secrets forwarded, no model/network downloads.
+          no_net() {
+            sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env \
+              HOME="$HOME" PATH="$PATH" R_LIBS_USER="$libs" R_LIBS_SITE="" \
+              QA_STACK_ONLY="$RUNNER_TEMP/stack-only" QA_NO_EGRESS=1 "$rscript" --vanilla "$1"
+          }
+          no_net tests/adversarial-minimal.R
+          no_net tests/adversarial-unified.R
