@@ -1,0 +1,87 @@
+name: unified-four-candidate
+on:
+  push:
+    branches: ['candidate/unified-four-0.1']
+    paths: ['R/**','man/**','tests/**','DESCRIPTION','NAMESPACE','.github/workflows/unified-four-candidate.yaml']
+  pull_request:
+    branches: [main]
+    paths: ['R/unified-candidate.R','tests/unified-candidate.R','.github/workflows/unified-four-candidate.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: unified-four-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  exact:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'candidate/unified-four-0.1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FHIRSTACK_RUN_UNIFIED: 'true'
+      VIEW_SHA: '672ada20e29a878cd34ea05a5efcc4d6674c1f09'
+      CORE_SHA: '05c2a73b8d82678a2fbaabf9ca66baee63d4e351'
+      BUILD_SHA: 'aaf806d2fed32e33661aeb9c75aa7b5ccb1df7a3'
+      ETL_SHA: '9b26861cccd4f8d8022851e7b53f5c5ad8290c42'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact development candidates into isolated CI library
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        shell: Rscript {0}
+        run: |
+          install.packages(c("remotes","rcmdcheck","DBI","RSQLite","digest","jsonlite"))
+          pins <- c(fhirviews=Sys.getenv("VIEW_SHA"),fhircore=Sys.getenv("CORE_SHA"),
+                    fhirbuild=Sys.getenv("BUILD_SHA"),fhiretl=Sys.getenv("ETL_SHA"))
+          for (p in names(pins)) {
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[[p]]),
+              dependencies=NA,upgrade="never",build_vignettes=FALSE,
+              auth_token=Sys.getenv("GITHUB_PAT"))
+            d <- utils::packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),
+                      identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+            cat("Exact",p,d$Version,d$RemoteSha,"\n")
+          }
+      - name: Obtain exact R4/R5 model archives using central safe extractor
+        run: |
+          set -euo pipefail
+          core="$RUNNER_TEMP/core-source"
+          git init -q "$core"
+          git -C "$core" fetch --depth=1 https://github.com/f-slg/fhircore.git "$CORE_SHA"
+          git -C "$core" checkout --detach FETCH_HEAD
+          test "$(git -C "$core" rev-parse HEAD)" = "$CORE_SHA"
+          export CORE_SOURCE="$core"
+          python3 - <<'PY'
+          import csv,hashlib,os,pathlib,subprocess,sys
+          core=pathlib.Path(os.environ["CORE_SOURCE"])
+          sys.path.insert(0,str(core/"tools"))
+          from model_inventory import PACKAGES,extract_selected
+          with (core/"inst/extdata/model-observed-packages.csv").open(newline="") as f:
+              rows={r["version"]:r for r in csv.DictReader(f)}
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"stack-models"
+          root.mkdir()
+          for version,label in [("4.0.1","R4"),("5.0.0","R5")]:
+              archive=root/(label+".tgz")
+              output=root/label
+              output.mkdir()
+              package=PACKAGES[version]
+              subprocess.run(["curl","-fsSL","--retry","2","--max-time","120","--max-filesize",str(100*1024**2),"--proto","=https","--proto-redir","=https","-H","FHIR-Package-Download: tarball",f"https://packages2.fhir.org/packages/{package}/{version}","-o",str(archive)],check=True)
+              with archive.open("rb") as f:
+                  actual=hashlib.file_digest(f,"sha256").hexdigest()
+              assert actual==rows[version]["archive_sha256"],"model archive hash mismatch"
+              print("Exact model",version,actual)
+              extract_selected(archive,output)
+              with open(os.environ["GITHUB_ENV"],"a") as env:
+                  env.write(f"FHIRSTACK_{label}_DIR={output}\n")
+          PY
+      - name: Install and exercise exact four-package local integration
+        run: |
+          R CMD INSTALL .
+          Rscript tests/unified-candidate.R
+      - name: R CMD check combined stack candidate
+        shell: Rscript {0}
+        run: rcmdcheck::rcmdcheck(args = "--no-manual", error_on = "warning")
