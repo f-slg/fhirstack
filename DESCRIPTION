@@ -1,7 +1,7 @@
 Package: fhirstack
 Type: Package
 Title: Reproducible FHIR Ecosystem Compatibility and Integration
-Version: 0.0.0.9000
+Version: 0.0.0.9001
 Authors@R: person("Ronald Fabricio", "Salas Guerrero",
     email = "fabriciosalasguerrero@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -15,6 +15,6 @@ Description: Provides a versioned compatibility manifest, installed package
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Suggests: DBI, RSQLite
+Suggests: DBI, RSQLite, jsonlite
 URL: https://github.com/f-slg/fhirstack
 BugReports: https://github.com/f-slg/fhirstack/issues
