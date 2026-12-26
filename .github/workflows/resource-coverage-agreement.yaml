@@ -1,0 +1,46 @@
+name: Exact R4 cross-package resource coverage agreement
+on:
+  push:
+    branches: [experiment/r4-resource-agreement]
+    paths: ['benchmarks/resource-coverage-agreement.R','.github/workflows/resource-coverage-agreement.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: fhirstack-r4-coverage-agreement
+  cancel-in-progress: true
+jobs:
+  agreement:
+    if: github.repository == 'f-slg/fhirstack' && github.ref == 'refs/heads/experiment/r4-resource-agreement'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact previously verified unified candidate
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install.packages(c("remotes","DBI","RSQLite","jsonlite"))
+          remotes::install_github("f-slg/fhirviews@672ada20e29a878cd34ea05a5efcc4d6674c1f09", upgrade = "never")
+          remotes::install_github("f-slg/fhircore@05c2a73b8d82678a2fbaabf9ca66baee63d4e351", upgrade = "never")
+          remotes::install_github("f-slg/fhirbuild@aaf806d2fed32e33661aeb9c75aa7b5ccb1df7a3", upgrade = "never")
+          remotes::install_github("f-slg/fhiretl@9b26861cccd4f8d8022851e7b53f5c5ad8290c42", upgrade = "never")
+          remotes::install_github("f-slg/fhirstack@837dfc3b18241357a564b2faa5ee6713e6b00464", upgrade = "never")
+      - uses: actions/checkout@v4
+        with:
+          repository: f-slg/fhirviews
+          ref: 7ce8d49ed74cde99012b323e290e39cee03aa6e0
+          path: .fhirviews-qa
+          persist-credentials: false
+      - name: Compare exact catalogues and prior QA evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .fhirviews-qa rev-parse HEAD)" = 7ce8d49ed74cde99012b323e290e39cee03aa6e0
+          FHIRSTACK_RESOURCE_COVERAGE=true Rscript benchmarks/resource-coverage-agreement.R .fhirviews-qa/docs/QA-R4-OBSERVED-51982356761.csv
