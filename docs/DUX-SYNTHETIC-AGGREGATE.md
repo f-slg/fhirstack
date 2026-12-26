@@ -1,6 +1,6 @@
 # Optional Dux handoff for public-health analysts (synthetic only)
 
-Dux, described in the [official DuckDB preview announcement, 2026-12-16](https://duckdb.org/2026/12/16/dux-preview), is an optional desktop interface with SQL tools, DuckDB and an on-device conversational model for macOS and Windows. It is not an ETL connector, a FHIR server or a requirement of any R package. Linux CI cannot exercise that GUI. No Dux app or model was installed/downloaded; no AI query or health data transfer was performed. The accompanying small example is a **proposed** portable handoff contract; its R/SQL runtime has not been verified in this branch.
+Dux, described in the [official DuckDB preview announcement, 2026-12-16](https://duckdb.org/2026/12/16/dux-preview), is an optional desktop interface with SQL tools, DuckDB and an on-device conversational model for macOS and Windows. It is not an ETL connector, a FHIR server or a requirement of any R package. Linux CI cannot exercise that GUI. No Dux app or model was installed/downloaded; no AI query or health data transfer was performed. The accompanying small example's R/DuckDB handoff has now been verified in the independent aggregate step of [CI 51988657080](https://github.com/f-slg/fhirstack/actions/runs/51988657080), exact tested source `b1fc48a219598e3a74668410fb114f7a9e67ae0b`, R 4.6.2, DuckDB 2.0.1, DBI 1.4.0 and fhirviews 0.6.0. Both rows and .60/.75 ratios matched; the step passed before a separate benchmark failure. The Dux GUI remains untested.
 
 ## Example contract
 
@@ -10,7 +10,7 @@ From the repo root, with an empty local destination:
 
 `Rscript tools/dux-demo/export.R /path/to/new-demo-directory`
 
-The script proposes writing only `aggregate.csv`, `indicator-manifest.json`; it runs a local DuckDB SQL equality/readback assertion. View the checked-in query `tools/dux-demo/inspect.sql` and expected values under the same contract.
+The script wrote only `aggregate.csv`, `indicator-manifest.json`; its local DuckDB SQL equality/readback assertion passed. View the checked-in query `tools/dux-demo/inspect.sql` and expected values under the same contract.
 
 ## Optional Dux UI
 
