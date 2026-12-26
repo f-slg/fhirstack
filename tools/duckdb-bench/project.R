@@ -19,6 +19,10 @@ if (engine=="v8") {
 } else {
   con <- DBI::dbConnect(duckdb::duckdb(), config=list(threads="1"))
   tryCatch({
+    extdir <- Sys.getenv("DUCKDB_BENCH_EXT_DIR")
+    stopifnot(nzchar(extdir),dir.exists(extdir))
+    DBI::dbExecute(con,paste("SET extension_directory=",DBI::dbQuoteString(con,extdir)))
+    stopifnot(identical(DBI::dbGetQuery(con,"SELECT current_setting('extension_directory') AS extension_dir")$extension_dir[[1]],extdir))
     DBI::dbExecute(con,"SET autoinstall_known_extensions=false")
     DBI::dbExecute(con,"LOAD json")
     tab <- tryCatch(fhirviews::view_run_duckdb(input,view,con_db=con),error=function(e) {
