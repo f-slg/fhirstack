@@ -20,7 +20,7 @@ stack_release_check <- function(strict=FALSE, capabilities=FALSE, lib.loc=.libPa
        identical(.stack_field(actual,"package"),m$package[i])&&
        identical(installed[i],m$version[i])
   },logical(1))
-  api <- list(fhirviews=c("fhir_from_table","view_run_batches"),
+  api <- list(fhirviews=c("fhir_desde_tabla","vista_ejecutar_lotes"),
               fhircore=c("core_model_manifest","core_model_open","core_model_elements","core_scoped_identity_ledger"),
               fhirbuild=c("build_mapping","build_source","build_graph","build_write","build_core_model","build_core_catalog"),
               fhiretl=c("etl_run","etl_checkpoint"))
