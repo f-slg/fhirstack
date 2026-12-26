@@ -1,5 +1,7 @@
 # fhirstack
 
+> **Unified opt-in candidate:** [exact four-package integration, APIs and verified evidence](docs/UNIFIED-FOUR-CANDIDATE.md). Stable baseline functions remain unchanged; this is a separate unreleased development lane, not a clinical FHIR server.
+
 **One reproducible integration contract for an R-first FHIR ecosystem.**
 
 [Español](README.es.md) · [Roadmap](ROADMAP.md)
