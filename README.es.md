@@ -144,6 +144,35 @@ comprobó dos combinaciones de SHAs exactos, no una suite unificada:
   construcción ni ETL R5. Requiere un fhircore diferente del carril A.
 
 [Plan exacto de carriles/commits](https://github.com/f-slg/fhirstack/blob/2a16ac6f7ae01949405e7d096249ab2d73db635e/benchmarks/CANDIDATE-MATRIX.md).
+
+El [candidato unificado separado PR #5](https://github.com/f-slg/fhirstack/pull/5)
+también superó una [prueba sintética pequeña](https://github.com/f-slg/fhirstack/actions/runs/51981723895):
+modelos R4/R5, dos Patient ficticios, proyección y checkpoint/replay, con
+gates de versión, motor y bytes. Sólo existe en ese PR, no en main ni
+en la base de 100k.
+
+La [prueba de concordancia de todos los tipos R4](https://github.com/f-slg/fhirstack/actions/runs/51983323412)
+verificó 148 entradas del catálogo con los pins exactos del candidato
+unificado: 146 concretos (143 tabulares + 3 especiales) y dos abstractos.
+Las declaraciones de fhirviews/fhirbuild, metadatos fhircore y registro
+común de fhiretl coinciden; se consumió evidencia independiente de
+139 reconstrucciones normalizadas en 135 tipos y 8 tipos de brecha
+sintéticos. Tres discrepancias deliberadas fueron rechazadas.
+[JSON y CSV de los 148 tipos](https://github.com/f-slg/fhirstack/tree/d3d1a2fe8ba74d643a853377e4be76c464b2e80f/benchmarks/evidence/r4-agreement-51983323412).
+
+La evidencia independiente de fhirviews corresponde a un commit diferente;
+no se afirma que el binario unificado haya ejecutado todos esos fixtures.
+El registro ETL cubre elementos comunes id/meta.versionId y replay, no
+toda la validez clínica, ni aceptación/rechazo ETL de los tipos especiales.
+
+Una [unión complementaria de evidencias](https://github.com/f-slg/fhirstack/tree/2acaa8a24ba1f5173d00f3e8c12f271dc360f250/benchmarks/evidence/r4-agreement-51983323412)
+incorpora dos ensayos separados posteriores con los 146 tipos concretos:
+[fhiretl](https://github.com/f-slg/fhiretl/actions/runs/51983119195) comprobó
+143 proyecciones/digest/replay de elementos comunes y 3 rutas especiales
+explícitas (rechazadas por ETL genérico); [HAPI](https://github.com/f-slg/fhirviews/actions/runs/51983010872)
+registró 130 fixtures aceptados (pueden tener advertencias), 15 con error
+y Parameters no validado. Son commits distintos, no un resultado del
+runtime unificado ni conformidad clínica.
 Los conectores DBI/Mongo/JDBC, versiones FHIR adicionales, HL7 v2/CDA y
 componentes nativos requieren evidencia propia e integración con los mismos
 pins. H2, por ejemplo, está probado en un

@@ -255,9 +255,56 @@ to another package version.
 
 Neither independent lane is a combined release or proof that the newer
 database, native, CDA, model and delivery experiments are mutually
-compatible. A unified development candidate needs its own exact pins,
-shared API compatibility matrix, independent local-server/profile validation,
-failure injection, integration tests and reproducible environment evidence.
+compatible.
+
+A separately pinned **unified development candidate** is now verified in
+[draft PR #5](https://github.com/f-slg/fhirstack/pull/5), exact tested fhirstack
+commit `837dfc3b18241357a564b2faa5ee6713e6b00464`:
+[CI 51981723895](https://github.com/f-slg/fhirstack/actions/runs/51981723895).
+The four exact companion pins are fhirviews `672ada20e29a878cd34ea05a5efcc4d6674c1f09`,
+fhircore `05c2a73b8d82678a2fbaabf9ca66baee63d4e351`,
+fhirbuild `aaf806d2fed32e33661aeb9c75aa7b5ccb1df7a3`,
+and fhiretl `9b26861cccd4f8d8022851e7b53f5c5ad8290c42`.
+The small gate exercised official R4/R5 shared model metadata, an explicit
+release-specific structure difference, two fictional Patient rows from
+query-only SQLite, typed projection, checkpoint/replay and negative
+engine/version/byte gates. It has separate opt-in APIs
+`stack_unified_manifest()`, `stack_unified_check()` and
+`stack_unified_demo()` on PR #5 only; they are not APIs of the baseline
+used above. No merged release, larger-scale result or server certification.
+
+### All-resource cross-package agreement (R4)
+
+The [cross-package agreement run](https://github.com/f-slg/fhirstack/actions/runs/51983323412)
+at separately tested exact unified candidate code verified **148 catalogue
+entries**: 146 concrete definitions (143 ordinary row resources plus
+Binary, Bundle and Parameters special payloads) and two abstract
+definitions (Resource and DomainResource). The shared fhircore/fhirbuild
+catalogue, fhirviews/fhirbuild type/level declarations, and fhiretl's frozen
+common-element registry agree on the exact type sets. The gate also
+consumed a [separate fhirviews QA matrix](https://github.com/f-slg/fhirviews/blob/7ce8d49ed74cde99012b323e290e39cee03aa6e0/docs/QA-R4-OBSERVED-51982356761.csv):
+139 normalized reconstructions across 135 ordinary types, eight synthetic
+gap types, special APIs and abstract row rejection. Missing declarations,
+a special type in the row registry and level mismatches all fail closed.
+
+[Machine-readable exact types and evidence (JSON + CSV)](https://github.com/f-slg/fhirstack/tree/d3d1a2fe8ba74d643a853377e4be76c464b2e80f/benchmarks/evidence/r4-agreement-51983323412).
+This agreement is **not** generation or independent clinical validation
+of every resource. The fhirviews QA matrix was tested at a different
+commit, `852da6109691a8675ff011e00dcfef13ccafbfea`; its results are not
+silently attributed to the unified binary. The ETL registry evidence is
+common id/meta.versionId projection and replay, not special-payload
+acceptance/rejection or full field validation.
+
+A [separate evidence join](https://github.com/f-slg/fhirstack/tree/2acaa8a24ba1f5173d00f3e8c12f271dc360f250/benchmarks/evidence/r4-agreement-51983323412)
+adds two later independent per-type matrices with exact 146-concrete-type
+membership: [fhiretl all-R4 common-element and special-route CI](https://github.com/f-slg/fhiretl/actions/runs/51983119195)
+(143 ordinary projection/digest/replay passes and 3 separate payload path
+passes with generic mapping/ETL rejected), and [HAPI base fixture CI](https://github.com/f-slg/fhirviews/actions/runs/51983010872)
+(130 fixture outcomes accepted, potentially with warnings; 15 with error;
+Parameters not validated). Those are different tested commits, joined
+as evidence rather than represented as one runtime. All errors/nonvalidated
+cases remain visible; acceptance at configured base validation is not
+national-profile or clinical certification.
 
 For source-engine experiments, see the separate
 [fhiretl repository](https://github.com/f-slg/fhiretl). For example the
