@@ -5,7 +5,7 @@ only on this experimental branch. The current exact development baseline
 pins remain unchanged, including GitHub development commits. Those pins
 are not a promise that the corresponding packages are available from CRAN.
 
-## Local checks planned
+## Local checks executed
 
 - Linux standard public GitHub-hosted Ubuntu runner, R-devel.
 - Install DBI/RSQLite and the exact tested fhirviews 0.5.1, fhirbuild,
@@ -17,6 +17,30 @@ are not a promise that the corresponding packages are available from CRAN.
 - Standalone tests and examples are offline and synthetic by default.
   Exercise the exact two-resource demo separately, outside the CRAN check,
   after explicitly installing the source tarball and companion pins.
+
+## Observed check evidence
+
+Final exact tested source/workflow commit
+`5013268ae3bfcd1ac1ea2e885ef06b862ee6e1ee`:
+[CI 51984245528 — SUCCESS](https://github.com/f-slg/fhirstack/actions/runs/51984245528),
+job 160727538784, December 26, 2026. R Under development (unstable)
+2026-12-24 r91153, x86_64-pc-linux-gnu, standard Ubuntu runner.
+
+- `R CMD build` succeeded, source archive size <1 MiB and excluded
+  development benchmark/workflow/README/CRAN notes as intended.
+- `R CMD check --as-cran --no-manual` with local incoming checks:
+  **0 ERRORS / 0 WARNINGS / 0 NOTES (Status: OK)**. Examples, tests,
+  dependency/code/Rd checks and top-level documents passed.
+- All exact companion pins were explicitly installed before checking.
+  The separate post-check explicit synthetic example returned two
+  Patient rows, committed then unchanged replay, and no remote writes.
+
+Earlier run 51982323478 stopped before package build because system
+libcurl development headers were absent. After staging system headers,
+run 51983555697 built/check succeeded with one NOTE for missing Pandoc.
+The final run above added Pandoc and resolved that NOTE. This is a local
+preflight, not CRAN acceptance: no manual PDF, remote incoming checks,
+publication, winbuilder or submission was performed.
 
 ## Dependencies and licensing
 
