@@ -23,13 +23,15 @@ stack_unified_check <- function(strict=FALSE, capabilities=FALSE, lib.loc=.libPa
   s <- .stack_assess(m,meta)
   ready <- all(s$ready)
   capability_ready <- FALSE
+  capability_status <- stats::setNames(rep(FALSE,nrow(m)),m$package)
+  resource_counts <- NULL
   if (ready && capabilities) {
     want <- list(
       fhirviews=c("fhir_mapping_resources"),
       fhircore=c("core_model_diff","core_scoped_identity_ledger","core_scoped_reference","core_wire_fingerprint"),
       fhirbuild=c("build_core_model","build_core_elements","build_structural","build_mapping","build_graph"),
       fhiretl=c("etl_preview_fhir","etl_run","etl_checkpoint"))
-    if (all(vapply(names(want),function(p) {
+    capability_status <- vapply(names(want),function(p) {
       expected <- find.package(p,lib.loc=lib.loc,quiet=TRUE)
       if (length(expected)!=1L) return(FALSE)
       if (p %in% loadedNamespaces() &&
@@ -37,8 +39,10 @@ stack_unified_check <- function(strict=FALSE, capabilities=FALSE, lib.loc=.libPa
                      normalizePath(expected))) return(FALSE)
       requireNamespace(p,lib.loc=lib.loc,quietly=TRUE) &&
         all(want[[p]] %in% getNamespaceExports(p))
-    },logical(1)))) {
+    },logical(1))
+    if (all(capability_status)) {
       report <- getExportedValue("fhirviews","fhir_mapping_resources")()
+      resource_counts <- c(total=nrow(report),verified=sum(report$level=="verified"),general=sum(report$level=="general"))
       capability_ready <- nrow(report)==143L &&
         sum(report$level=="verified")==19L && sum(report$level=="general")==124L
     }
@@ -46,7 +50,8 @@ stack_unified_check <- function(strict=FALSE, capabilities=FALSE, lib.loc=.libPa
   ok <- ready && (!capabilities||capability_ready)
   if (strict&&!ok) stop("Unified candidate exact metadata/capability gate failed.",call.=FALSE)
   list(ready=ok,metadata_ready=ready,capabilities_checked=capabilities,
-       capability_ready=capability_ready,status=s,
+       capability_ready=capability_ready,capability_status=capability_status,
+       resource_counts=resource_counts,status=s,
        scope="exact installed metadata and selected API gate; not cryptographic attestation")
 }
 
