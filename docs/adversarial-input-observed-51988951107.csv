@@ -1,0 +1,17 @@
+label,status,detail
+control_valid_patient,PASS,status=committed;source_resources=1;rows=1;id=qa-a;gender=unknown
+malformed_JSON,PASS,refused_phase=input;clean_rollback=TRUE
+JSON_path_string,PASS,refused_phase=input;clean_rollback=TRUE
+views_duplicate_id,OBSERVED,generic_parser_accepts_projection_refuses
+etl_duplicate_id_field,GAP,status=committed;source_resources=1;rows=1;id=last;gender=male
+etl_duplicate_resource_type,GAP,status=committed;source_resources=1;rows=0;id=;gender=
+etl_duplicate_gender_field,GAP,status=committed;source_resources=1;rows=1;id=qa-a;gender=female
+etl_unknown_resource_type,GAP,status=committed;source_resources=1;rows=0;id=;gender=
+etl_duplicate_nested_decimal,GAP,status=committed;rows=1;value=99.5
+etl_raw_NUL_suffix,GAP,status=committed;source_resources=1;rows=1;id=qa-a;gender=unknown
+etl_raw_NUL_mid,PASS,refused_phase=input;clean_rollback=TRUE
+etl_invalid_utf8,PASS,refused_phase=input;clean_rollback=TRUE
+decimal_control_12_50,PASS,wire_exact=TRUE;status=committed;storage=real;representation=12.5;finite=TRUE;binary64_contract=TRUE
+decimal_high_precision_finite,PASS,wire_exact=TRUE;status=committed;storage=real;representation=9007199254740994.0;finite=TRUE;binary64_contract=TRUE
+decimal_overflow_exponent,PASS,wire_exact=TRUE;refused_phase=transform;clean=TRUE
+sqlite_same_shape_drift,PASS,drift_refused_checkpoint_and_restored_replay
