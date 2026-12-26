@@ -1,0 +1,58 @@
+name: Exact strict PR49 descendant broad R4 construction and ETL
+on:
+  push:
+    branches: [qa/broad-r4-strict-etl]
+    paths: ['benchmarks/broad-r4-strict-etl.R','.github/workflows/broad-r4-strict-etl.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      QA_VIEW_SHA: 8c5f4805699398f66080965fe4de7cf87510d8de
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact reviewed components and selected fhirviews source
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2"),dependencies=NA)
+          pins<-c(fhirviews=Sys.getenv("QA_VIEW_SHA"),fhircore="429a67d2ad7d8d9bf42ba85bcd0937fdb763a607",
+                   fhirbuild="7e722bccce608be7ac301051a728b58601576bc0",fhiretl="1fc072e74ddd7363a2f4541864dc68d8540ebb32",
+                   fhirstack="49a8b7bcba9fc26609016301f005fbd18c50af87",fhiromopflow="70b9ad548009a273655557c5a59cdcc12c16075d")
+          for (p in names(pins)) {
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[p]),dependencies=NA,upgrade="never",build_vignettes=FALSE)
+            d<-packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+            cat("PIN_STAGED",p,d$Version,d$RemoteSha,"\n")
+          }
+      - name: Stage exact existing bounded fixture and reference QA matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          fetch_exact(){
+            git init -q "$1"
+            git -C "$1" fetch --depth=1 https://github.com/f-slg/fhirviews.git "$2"
+            git -C "$1" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$1" rev-parse HEAD)" = "$2"
+          }
+          fetch_exact "$RUNNER_TEMP/lane-view" "$QA_VIEW_SHA"
+          fetch_exact "$RUNNER_TEMP/reference-qa" 8c5f4805699398f66080965fe4de7cf87510d8de
+          dir="$RUNNER_TEMP/resource-matrix"
+          mkdir -p "$dir/docs" "$dir/tests/testthat"
+          cp "$RUNNER_TEMP/reference-qa/docs/QA-R4-COVERAGE-PR49.csv" "$dir/docs/"
+          cp "$RUNNER_TEMP/lane-view/tests/testthat/ejemplos-r4.ndjson.gz" "$dir/tests/testthat/"
+          echo "QA_MATRIX_DIR=$dir" >> "$GITHUB_ENV"
+          echo "QA_MATRIX_SCRIPT=$RUNNER_TEMP/reference-qa/data-raw/qa-r4-coverage.R" >> "$GITHUB_ENV"
+      - name: Actual local candidate matrix and recent compatibility gates no egress
+        shell: bash
+        run: |
+          set -euo pipefail
+          uid="$(id -u)"; gid="$(id -g)"; host="$(readlink /proc/self/ns/net)"
+          sudo unshare --net -- setpriv --reuid "$uid" --regid "$gid" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 QA_UID="$uid" QA_HOST_NS="$host" QA_RUN=true QA_VIEW_SHA="$QA_VIEW_SHA" QA_MATRIX_DIR="$QA_MATRIX_DIR" QA_MATRIX_SCRIPT="$QA_MATRIX_SCRIPT" bash -ec 'test "$(readlink /proc/self/ns/net)" != "$QA_HOST_NS"; test -z "$(ip -o route show)"; test -z "$(ip -6 -o route show)"; Rscript --vanilla benchmarks/broad-r4-strict-etl.R'
