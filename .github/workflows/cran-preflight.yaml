@@ -25,6 +25,11 @@ jobs:
         with:
           r-version: devel
           use-public-rspm: true
+      - name: Install source-build system requirements outside check
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libnode-dev
       - name: Explicitly stage exact companion versions outside CRAN check
         shell: Rscript {0}
         env:
