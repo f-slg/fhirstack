@@ -1,0 +1,72 @@
+name: Integrated candidate bounded 10k and gated 100k synthetic scale
+on:
+  push:
+    branches: ['qa/integrated-candidate-10k-100k-once']
+    paths: ['.github/workflows/candidate-scale-once.yaml','benchmarks/candidate-scale.R']
+permissions:
+  contents: read
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      QA_VIEW_SHA: 8c5f4805699398f66080965fe4de7cf87510d8de
+      QA_CORE_SHA: af19c2e66c9910ada47d05b273dc464cea5b518f
+      QA_BUILD_SHA: 5d9c4b6a7c03db4170782bd53c7e37a344498c77
+      QA_ETL_SHA: b07a3085ea22d09f749ba41f4b1524056eaba839
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Explicit exact synthetic benchmark dependency setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libnode-dev libxml2-dev time
+          Rscript -e 'install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2"))'
+      - name: Install exact four candidate packages and stack
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          pins <- c(fhirviews=Sys.getenv("QA_VIEW_SHA"),fhircore=Sys.getenv("QA_CORE_SHA"),fhirbuild=Sys.getenv("QA_BUILD_SHA"),fhiretl=Sys.getenv("QA_ETL_SHA"))
+          for (p in names(pins)) {
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[[p]]),dependencies=NA,upgrade="never",build_vignettes=FALSE,auth_token=Sys.getenv("GITHUB_PAT"))
+            d <- packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+            cat("Exact candidate",p,d$Version,d$RemoteSha,"\n")
+          }
+          stopifnot(system2(file.path(R.home("bin"),"R"),c("CMD","INSTALL","."))==0L)
+      - name: Bounded offline 10k smoke, then resource-gated 100k once
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          host_ns="$(readlink /proc/self/ns/net)"
+          uid="$(id -u)"
+          echo "Runner $ImageOS $ImageVersion"; uname -a; nproc; grep MemTotal /proc/meminfo
+          R --version | head -n 1
+          sudo unshare --net -- setpriv --reuid "$uid" --regid "$(id -g)" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 QA_SCALE=true QA_HOST_NETNS="$host_ns" QA_UID="$uid" WORK="$work" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 bash -ec '
+            test "$(readlink /proc/self/ns/net)" != "$QA_HOST_NETNS"
+            test "$(ip -o link show | awk -F "[: ]+" "{print \$2}")" = lo
+            test -z "$(ip -o route show)"
+            test -z "$(ip -6 -o route show)"
+            echo "NETWORK distinct namespace, loopback only, no routes"
+            timeout -k 10s 150s /usr/bin/time -f "%e %M" -o "$WORK/10k.time" Rscript --vanilla benchmarks/candidate-scale.R 10000
+            read -r seconds rss < "$WORK/10k.time"
+            echo "SCALE_PROCESS rows=10000 wall_s=$seconds max_rss_kib=$rss"
+            if awk -v t="$seconds" -v m="$rss" "BEGIN {exit !(t<=60 && m<=716800)}"; then
+              echo "100k gate PASS: elapsed<=60s and max RSS<=700MiB; one bounded attempt"
+              FHIRSTACK_ALLOW_LARGE=true timeout -k 10s 600s /usr/bin/time -f "%e %M" -o "$WORK/100k.time" Rscript --vanilla benchmarks/candidate-scale.R 100000
+              read -r seconds rss < "$WORK/100k.time"
+              echo "SCALE_PROCESS rows=100000 wall_s=$seconds max_rss_kib=$rss"
+            else
+              echo "100k SKIPPED: 10k resource gate exceeded; no extrapolated results"
+            fi
+          '
