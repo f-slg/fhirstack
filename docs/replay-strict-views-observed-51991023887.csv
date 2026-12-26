@@ -1,0 +1,6 @@
+label,status
+three_duplicate_forms,PASS
+raw_gzip_escaped_NUL,PASS
+unicode_decimal_lexical_wire,PASS
+generic_compatibility_and_version_neutral_shape,PASS
+explicit_literal_and_file_policy,PASS
