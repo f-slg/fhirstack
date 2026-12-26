@@ -1,13 +1,9 @@
 name: Explicit four-candidate bounded offline QA
-# Prepared only: no push trigger. Exact pins must be supplied by maintainer.
+# Single explicit push on the named QA branch, exact coordinated pins.
 on:
-  workflow_dispatch:
-    inputs:
-      view_sha: {required: true, type: string}
-      core_sha: {required: true, type: string}
-      build_sha: {required: true, type: string}
-      etl_sha: {required: true, type: string}
-      enable_adt: {required: false, type: boolean, default: false}
+  push:
+    branches: ['qa/next-integrated-candidate-prepared']
+    paths: ['.github/workflows/cross-candidate-integration.yaml','benchmarks/cross-candidate-integration.R']
 permissions:
   contents: read
 jobs:
@@ -15,11 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      QA_VIEW_SHA: ${{ inputs.view_sha }}
-      QA_CORE_SHA: ${{ inputs.core_sha }}
-      QA_BUILD_SHA: ${{ inputs.build_sha }}
-      QA_ETL_SHA: ${{ inputs.etl_sha }}
-      QA_ENABLE_ADT: ${{ inputs.enable_adt }}
+      QA_VIEW_SHA: 8c5f4805699398f66080965fe4de7cf87510d8de
+      QA_CORE_SHA: af19c2e66c9910ada47d05b273dc464cea5b518f
+      QA_BUILD_SHA: 5d9c4b6a7c03db4170782bd53c7e37a344498c77
+      QA_ETL_SHA: b07a3085ea22d09f749ba41f4b1524056eaba839
+      QA_ENABLE_ADT: "true"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,7 +80,7 @@ jobs:
             with open(os.environ["GITHUB_ENV"],"a") as f:f.write(f"QA_{label}_DIR={out}\n")
           PY
       - name: Opt-in exact native batch runner build
-        if: inputs.enable_adt
+        if: env.QA_ENABLE_ADT == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -105,4 +101,4 @@ jobs:
           set -euo pipefail
           host_ns="$(readlink /proc/self/ns/net)"
           qa_uid="$(id -u)"
-          sudo unshare --net -- setpriv --reuid "$qa_uid" --regid "$(id -g)" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$qa_uid" QA_RUN=true QA_VIEW_SHA="$QA_VIEW_SHA" QA_CORE_SHA="$QA_CORE_SHA" QA_BUILD_SHA="$QA_BUILD_SHA" QA_ETL_SHA="$QA_ETL_SHA" QA_R4_DIR="$QA_R4_DIR" QA_R5_DIR="$QA_R5_DIR" QA_ENABLE_ADT="$QA_ENABLE_ADT" QA_ADT_RUNNER="${QA_ADT_RUNNER:-}" QA_ADT_RUNNER_SHA="${QA_ADT_RUNNER_SHA:-}" bash -c 'test "$(readlink /proc/self/ns/net)" != "$QA_HOST_NETNS"; test "$(ip -o link show | awk -F "[: ]+" "{print \$2}")" = lo; test -z "$(ip -o route show)"; test -z "$(ip -6 -o route show)"; Rscript --vanilla benchmarks/cross-candidate-integration.R'
+          sudo unshare --net -- setpriv --reuid "$qa_uid" --regid "$(id -g)" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$qa_uid" QA_RUN=true QA_VIEW_SHA="$QA_VIEW_SHA" QA_CORE_SHA="$QA_CORE_SHA" QA_BUILD_SHA="$QA_BUILD_SHA" QA_ETL_SHA="$QA_ETL_SHA" QA_R4_DIR="$QA_R4_DIR" QA_R5_DIR="$QA_R5_DIR" QA_ENABLE_ADT="$QA_ENABLE_ADT" QA_ADT_RUNNER="${QA_ADT_RUNNER:-}" QA_ADT_RUNNER_SHA="${QA_ADT_RUNNER_SHA:-}" bash -ec 'test "$(readlink /proc/self/ns/net)" != "$QA_HOST_NETNS"; test "$(ip -o link show | awk -F "[: ]+" "{print \$2}")" = lo; test -z "$(ip -o route show)"; test -z "$(ip -6 -o route show)"; Rscript --vanilla benchmarks/cross-candidate-integration.R'

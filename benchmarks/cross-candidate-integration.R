@@ -32,8 +32,8 @@ f4 <- check_manifest(r4dir,"sha256:610c62e18e2a4b1fc332da171113c4a1556c9a64e3320
 f5 <- check_manifest(r5dir,"sha256:f5f9b92e2c9556f82891795bf0d18b870019a4e296ea8b3d456efd440f95b2e1")
 # Require the exact unified core candidate pin. No automatic fallback to an
 # earlier provider mode if the combined package does not expose it.
-r4 <- fhirbuild::build_core_model(r4dir,"4.0.1",candidate_sha=pins[["fhircore"]])
-r5 <- fhirbuild::build_core_model(r5dir,"5.0.0",candidate_sha=pins[["fhircore"]])
+r4 <- fhirbuild::build_core_model(r4dir,"4.0.1",candidate_sha=pins[["fhircore"]],expected_manifest=f4)
+r5 <- fhirbuild::build_core_model(r5dir,"5.0.0",candidate_sha=pins[["fhircore"]],expected_manifest=f5)
 stopifnot(identical(r4$manifest_fingerprint,f4),identical(r5$manifest_fingerprint,f5))
 cat("PINNED R4/R5 model fingerprint check PASS\n")
 # Actual one-resource structural check with exact synthetic identity.
