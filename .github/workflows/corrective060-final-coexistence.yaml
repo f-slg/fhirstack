@@ -1,0 +1,86 @@
+name: Final ordinary corrective 0.6.0 bounded coexistence
+on:
+  push:
+    branches: ['preflight/corrective060-final-coexistence']
+    paths: ['R/**','man/**','tests/**','NAMESPACE','DESCRIPTION','.github/workflows/corrective060-final-coexistence.yaml','benchmarks/corrective060-final-coexistence.R']
+permissions:
+  contents: read
+jobs:
+  release-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      _R_CHECK_CRAN_INCOMING_REMOTE_: "false"
+      _R_CHECK_FORCE_SUGGESTS_: "true"
+      FHIRSTACK_RUN_INTEGRATION: "false"
+      VIEW_SHA: 364106e780db7719f5d8e84be09b21ceddd60be9
+      CORE_SHA: af19c2e66c9910ada47d05b273dc464cea5b518f
+      BUILD_SHA: 5daf912fe55df48e7f20b7c8cda103540d83495c
+      ETL_SHA: c64693403fb1b0ef24b8477452f0848738b9a37e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Stage build dependencies outside check
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libnode-dev libxml2-dev
+          Rscript -e 'install.packages(c("DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2"))'
+      - name: Build ordinary source tarballs in dependency order and verify metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/fhirstack-release-chain"
+          mkdir "$stage"
+          for item in "fhirviews:$VIEW_SHA:0.6.0" "fhircore:$CORE_SHA:0.1.0" "fhirbuild:$BUILD_SHA:0.2.0" "fhiretl:$ETL_SHA:0.2.0"; do
+            IFS=: read -r pkg sha version <<< "$item"
+            git init -q "$stage/$pkg"
+            git -C "$stage/$pkg" fetch --depth=1 "https://github.com/f-slg/$pkg.git" "$sha"
+            git -C "$stage/$pkg" checkout --detach FETCH_HEAD
+            test "$(git -C "$stage/$pkg" rev-parse HEAD)" = "$sha"
+            (cd "$stage"; R CMD build --no-build-vignettes "$pkg")
+            sha256sum "$stage/${pkg}_${version}.tar.gz"
+            R CMD INSTALL "$stage/${pkg}_${version}.tar.gz"
+            Rscript -e 'a<-commandArgs(TRUE); d<-packageDescription(a[1]); stopifnot(identical(d$Version,a[2]),is.null(d$RemoteSha)); cat("ORDINARY SOURCE",a[1],d$Version,"no RemoteSha\n")' "$pkg" "$version"
+          done
+          export CORE_SOURCE="$stage/fhircore"
+          python3 - <<'PY'
+          import hashlib,os,pathlib,subprocess,sys
+          core=pathlib.Path(os.environ["CORE_SOURCE"])
+          sys.path.insert(0,str(core/"tools"))
+          from model_inventory import extract_selected
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"release-models"
+          root.mkdir()
+          for version,label,package,approved in [
+              ("4.0.1","R4","hl7.fhir.r4.core","b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091"),
+              ("5.0.0","R5","hl7.fhir.r5.core","74b27cd1bfce9e80eaceac431edf230b0945a443564fbf5512f82e5fa50a80d4")]:
+              archive=root/(label+".tgz");out=root/label;out.mkdir()
+              subprocess.run(["curl","-fsSL","--max-time","120","--max-filesize",str(100*1024**2),"--proto","=https","--proto-redir","=https","-H","FHIR-Package-Download: tarball",f"https://packages2.fhir.org/packages/{package}/{version}","-o",str(archive)],check=True)
+              with archive.open("rb") as f: digest=hashlib.file_digest(f,"sha256").hexdigest()
+              assert digest==approved
+              print("Pinned model archive",version,digest)
+              extract_selected(archive,out)
+              archive.unlink()
+              with open(os.environ["GITHUB_ENV"],"a") as f:f.write(f"FHIRSTACK_RELEASE_MODEL_{label}={out}\n")
+          PY
+      - name: Build and install unchanged tested stack source
+        shell: bash
+        run: |
+          set -euo pipefail
+          R --version
+          R CMD build .
+          test "$(du -k fhirstack_0.1.0.tar.gz | cut -f1)" -lt 1024
+          sha256sum fhirstack_0.1.0.tar.gz
+          R CMD INSTALL fhirstack_0.1.0.tar.gz
+      - name: Final bounded offline R4 stack and explicit R5 structural smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          host_ns="$(readlink /proc/self/ns/net)"
+          uid="$(id -u)"
+          sudo unshare --net -- setpriv --reuid "$uid" --regid "$(id -g)" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 QA_HOST_NS="$host_ns" QA_UID="$uid" FHIRSTACK_RELEASE_MODEL_R4="$FHIRSTACK_RELEASE_MODEL_R4" FHIRSTACK_RELEASE_MODEL_R5="$FHIRSTACK_RELEASE_MODEL_R5" bash -ec 'test "$(readlink /proc/self/ns/net)" != "$QA_HOST_NS"; test "$(ip -o link show | awk -F "[: ]+" "{print \$2}")" = lo; test -z "$(ip -o route show)"; test -z "$(ip -6 -o route show)"; Rscript --vanilla benchmarks/corrective060-final-coexistence.R'
