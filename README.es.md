@@ -1,65 +1,203 @@
-# fhirstack (español)
+# fhirstack — documentación en español
 
-**Contrato reproducible de integración para un ecosistema FHIR en R.**
+**Contrato reproducible de integración para un ecosistema HL7 FHIR en R.**
 
-[English](README.md) · [Hoja de ruta](ROADMAP.md)
+[English — guía completa](README.md) · [Hoja de ruta](ROADMAP.md) ·
+[Preparación institucional](INSTITUTIONAL-READINESS.md) · [Licencia MIT](LICENSE.md)
 
-Versión de desarrollo 0.0.0.9000. No es un servidor FHIR, una herramienta
-clínica certificada ni un metapaquete publicado en CRAN. No instala
-dependencias de GitHub ni carga otros paquetes de forma automática.
+> **Versión de desarrollo 0.0.0.9000.** No es un metapaquete publicado en CRAN,
+> servidor FHIR, validador clínico certificado ni producto gubernamental listo
+> para producción. El paquete no instala automáticamente dependencias de GitHub
+> ni utiliza datos de pacientes. La rama principal conserva la base inicial;
+> los ensayos reproducibles corregidos están en el
+> [PR institucional #1, aún borrador](https://github.com/f-slg/fhirstack/pull/1).
 
-| Paquete | Responsabilidad |
+## Arquitectura y responsabilidades
+
+| Paquete | Función |
 |---|---|
-| [fhirviews](https://github.com/f-slg/fhirviews) | Cliente FHIR y proyecciones SQL on FHIR |
-| [fhirbuild](https://github.com/f-slg/fhirbuild) | Construcción y grafos de recursos |
-| [fhiretl](https://github.com/f-slg/fhiretl) | ETL analítico y transaccional |
-| [fhircore](https://github.com/f-slg/fhircore) | Contratos de versión e identidad; pin de metadatos |
-| fhirstack | Compatibilidad, diagnóstico e integración |
+| [fhircore](https://github.com/f-slg/fhircore) | Contratos de versión, metadatos de modelos e identidad |
+| [fhirbuild](https://github.com/f-slg/fhirbuild) | Construcción de recursos, grafos, referencias y serialización local |
+| [fhirviews](https://github.com/f-slg/fhirviews) | Cliente FHIR, FHIRPath y proyecciones SQL on FHIR |
+| [fhiretl](https://github.com/f-slg/fhiretl) | ETL acotado, consultas, snapshots transaccionales y reconciliación |
+| fhirstack | Manifiesto de compatibilidad, diagnóstico y pruebas de integración |
 
-## Diagnóstico local
+```mermaid
+flowchart LR
+  S["Datos sintéticos"] --> B["fhirbuild"]
+  B --> F["FHIR R4 NDJSON"]
+  F --> E["fhiretl"]
+  V["fhirviews"] --> B
+  V --> E
+  E --> T["Tablas analíticas locales"]
+  C["fhircore"] -. "contratos candidatos" .-> B
+  G["fhirstack: evidencia y compatibilidad"] -.-> C
+  G -.-> B
+  G -.-> V
+  G -.-> E
+  F -. "validación externa pendiente" .-> H["HAPI / Helios"]
+```
+
+[HAPI FHIR](https://hapifhir.io/hapi-fhir/docs/server_jpa/) y
+[Helios FHIR Server](https://github.com/HeliosSoftware/hfs) son herramientas
+independientes que pueden complementar el flujo como servidor, validador
+externo o motor analítico. No son dependencias obligatorias ni se afirma
+una equivalencia funcional o superioridad.
+
+## Instalación explícita de la base probada
+
+Utilice R >= 4.1 en una biblioteca aislada. La instalación usa internet y se
+realiza deliberadamente, antes de ejecutar las pruebas locales. Mantenga
+separados los entornos de desarrollo y producción.
+
+| Paquete | Versión / pin exacto |
+|---|---|
+| fhirviews | 0.5.1 (CRAN) |
+| fhirbuild | 0.1.0.9000 / `e844fce036fe97e4e27c83409303726e1787db97` |
+| fhiretl | 0.0.0.9000 / `1b133866718fd2360b0523b0f95a341c8f176661` |
+| fhircore (metadatos opcionales) | 0.0.0.9000 / `566d1e37f53fc86b8ea52c3c55ab63e4edc7099d` |
+| fhirstack corregido | 0.0.0.9000 / `457c032c2cf376617d1541661a28fa9b4ff2e3b2` |
 
 ```r
+lib <- file.path(path.expand("~"), "R", "fhirstack-baseline-example")
+if (dir.exists(lib)) stop("Choose a fresh library directory before installing.")
+dir.create(lib, recursive = TRUE)
+.libPaths(c(lib, .libPaths()))
+options(repos = c(CRAN = "https://cloud.r-project.org"))
+install.packages(c("remotes", "DBI", "RSQLite"))
+
+remotes::install_version("fhirviews", version = "0.5.1", upgrade = "never")
+remotes::install_github("f-slg/fhirbuild@e844fce036fe97e4e27c83409303726e1787db97", upgrade = "never")
+remotes::install_github("f-slg/fhiretl@1b133866718fd2360b0523b0f95a341c8f176661", upgrade = "never")
+remotes::install_github("f-slg/fhircore@566d1e37f53fc86b8ea52c3c55ab63e4edc7099d", upgrade = "never")
+remotes::install_github("f-slg/fhirstack@457c032c2cf376617d1541661a28fa9b4ff2e3b2", upgrade = "never")
 library(fhirstack)
+
 stack_manifest()
 stack_status()
-stack_check()
-stack_install_plan(commands = TRUE)
+check <- stack_check(strict = TRUE)
+stopifnot(check$baseline_ready, check$full_stack_ready)
+stack_install_plan(commands = TRUE) # Texto solamente, nunca ejecuta comandos
+stack_demo()                       # Sólo plan, sin escrituras ni red
 ```
 
-El perfil inicial R4 utiliza fhirviews 0.5.1 de CRAN y los commits públicos
-iniciales de fhirbuild y fhiretl. El diagnóstico distingue paquete no
-instalado, versión incorrecta, commit diferente, procedencia no verificable
-y metadatos inválidos. Una versión correcta o coincidencia de metadatos GitHub
-no implica verificación criptográfica ni certificación clínica.
+El diagnóstico comprueba la versión instalada y los metadatos RemoteSha
+cuando corresponde. No verifica criptográficamente binarios o código
+fuente y no indica preparación clínica. El commit de fhirstack indicado
+incluye la corrección probada de metadatos; no equivale al main inicial.
 
-Los comandos de instalación se entregan como texto; no se ejecutan.
-Se recomienda una biblioteca R aislada. fhircore 0.0.0.9000 está fijado al commit `566d1e37f53fc86b8ea52c3c55ab63e4edc7099d` para comprobar metadatos; el ejemplo sintético todavía no utiliza sus contratos.
-
-## Ejemplo integrado sintético
+Para ejecutar la demostración sintética de dos Patient:
 
 ```r
-stack_demo()          # sólo el plan
-stack_check(strict = TRUE)
-stack_demo(run = TRUE)
+demo <- stack_demo(run = TRUE)
+stopifnot(nrow(demo$rows) == 2L, demo$repeated == "unchanged",
+          !demo$remote_writes)
 ```
 
-La ejecución requiere tres paquetes fijados y DBI/RSQLite. Construye dos
-recursos Patient ficticios, escribe NDJSON temporal, proyecta un ViewDefinition
-a SQLite en memoria y verifica que la repetición no duplique la carga.
-No escribe a un servidor FHIR ni utiliza datos reales. La validación depende
-del workflow dedicado y no se presupone superada.
+La demostración crea NDJSON temporal y SQLite en memoria. Las mediciones
+de rendimiento de abajo son del script de volumen dedicado, no de esta
+función de demostración.
 
-## Siguientes pasos
+## Resultados observados y límites
 
-1. Verificar fhircore e incorporar contratos comunes mediante pruebas de paridad.
-2. Validar nuevas versiones mediante manifiestos y commits explícitos.
-3. Probar perfiles, conectores y estándares en entornos sintéticos aislados.
-4. Publicar un metapaquete CRAN cuando existan dependencias publicadas y
-   políticas claras de compatibilidad.
+| Patient ficticios | IDs / filas reconciliadas | Tiempo total | Memoria máxima |
+|---:|---:|---:|---|
+| 1.000 | 1.000 | 2,683 s | 232 MiB para el proceso conjunto 1k+10k |
+| 10.000 | 10.000 | 22,576 s | misma medición conjunta |
+| 100.000 | 100.000 | 164,539 s | 609 MiB (proceso exclusivo 100k) |
 
-Licencia MIT. Ronald Fabricio Salas Guerrero ·
-[ORCID](https://orcid.org/0000-0001-5077-1522).
+[CI 1k/10k](https://github.com/f-slg/fhirstack/actions/runs/51968754346) ·
+[CI 100k](https://github.com/f-slg/fhirstack/actions/runs/51971094998).
 
-## Evaluación institucional
+En los tres casos se reconciliaron los IDs y el checkpoint, se rechazaron
+duplicados internos/entre fuentes, se conservó el snapshot tras reemplazo
+malformado y la reejecución devolvió `unchanged`. Entorno: R 4.6.2,
+Ubuntu 26.04, imagen 20261214.36.1, semilla 20261226 y lote 1.000.
+Son mediciones de un caso simple, no tasas de procesamiento de datos
+clínicos complejos ni una predicción para volúmenes mayores. No se ejecutó
+un millón.
 
-Consulte las [pruebas de volumen sintético](benchmarks/README.md) y la [lista de preparación institucional](INSTITUTIONAL-READINESS.md). No equivalen a homologación clínica, autorización gubernamental ni cumplimiento normativo.
+```sh
+git clone https://github.com/f-slg/fhirstack.git
+cd fhirstack
+git checkout --detach 457c032c2cf376617d1541661a28fa9b4ff2e3b2
+export R_LIBS_USER="$HOME/R/fhirstack-baseline-example"
+Rscript benchmarks/stack-scale.R 1000 10000
+# Prueba controlada opcional:
+FHIRSTACK_ALLOW_LARGE=true /usr/bin/time -v Rscript benchmarks/stack-scale.R 100000
+```
+
+## Carriles candidatos independientes
+
+La [matriz de integración experimental](https://github.com/f-slg/fhirstack/actions/runs/51973099457)
+comprobó dos combinaciones de SHAs exactos, no una suite unificada:
+
+- **A — identidad por fuente/release y ETL local R4:** tres identidades
+  léxicas distintas, rechazo de duplicados ambiguos, cuatro recursos
+  mixtos/dos referencias, dos filas DBI y dos proyecciones Patient,
+  reejecución y rollback. 143 declaraciones de mapeo (19 verificadas
+  en fixtures específicos y 124 generales) no significan 143 perfiles
+  clínicos validados.
+- **B — metadatos oficiales R4/R5:** 146/158 recursos concretos,
+  143/155 tabulares, 3 especiales por versión y 2/4 abstractos. Coinciden
+  catálogos y metadatos de campos Patient/Observation; no se ejecutó
+  construcción ni ETL R5. Requiere un fhircore diferente del carril A.
+
+[Plan exacto de carriles/commits](https://github.com/f-slg/fhirstack/blob/2a16ac6f7ae01949405e7d096249ab2d73db635e/benchmarks/CANDIDATE-MATRIX.md).
+Los conectores DBI/Mongo/JDBC, versiones FHIR adicionales, HL7 v2/CDA y
+componentes nativos requieren evidencia propia e integración con los mismos
+pins. H2, por ejemplo, está probado en un
+[carril opcional experimental de fhiretl](https://github.com/f-slg/fhiretl/blob/9859b52447c2cbb5bd4fa76531a0b30f26d662fd/H2-RJDBC-EXPERIMENT.md),
+no en el benchmark global ni como soporte JDBC general.
+
+## Reproducibilidad y seguridad
+
+[CI de entorno](https://github.com/f-slg/fhirstack/actions/runs/51974589409) ·
+[Lockfiles renv y manifiestos capturados](https://github.com/f-slg/fhirstack/tree/9d5635eeaf63837a1410521084a5c1781f710254/benchmarks/evidence/readiness-51974589409).
+
+Carril A: 37 dependencias duras observadas y 31 registros renv validados.
+Carril B: 27 y 21, respectivamente. Cada uno restauró en una biblioteca
+aislada su fhircore exacto, digest y jsonlite, y verificó una identidad
+R4 ficticia. Son restauraciones **parciales**, no un SBOM integral, una
+restauración completa ni una reproducción bit a bit.
+
+Antes de promover versiones, verificar hashes de código fuente y binarios,
+repositorios inmutables, SBOM de componentes R/nativos/JS/OS, licencias,
+toolchain, imagen, restauración completa independiente y pruebas de
+seguridad. Los hashes de modelos aquí registrados son evidencia de
+archivos oficiales previamente observados, no certificación del editor.
+
+## Aplicación institucional y perfiles
+
+La adopción en Ecuador, Perú, Colombia u otro país exige obtener el IG
+oficial aplicable, identificar su canonical/package id y versión, verificar
+dependencias y validar recursos con herramientas independientes. Para
+Chile, consultar las [guías HL7 Chile](https://hl7chile.cl/guias/); en
+Estados Unidos, [US Core](https://hl7.org/fhir/us/core/); para resúmenes
+internacionales, [IPS](https://www.hl7.org/fhir/uv/ips/en/index.html).
+Estos son ejemplos de selección de perfiles, **no afirmaciones de soporte
+nacional**. Se deben considerar reglas locales, identidad por fuente,
+terminologías y licencias, control de acceso, seguridad, privacidad,
+trazabilidad, retención, recuperación y revisión clínica independiente.
+
+No se deben usar pacientes reales, credenciales, archivos identificables
+ni servidores gubernamentales en las pruebas públicas. Consulte la
+[lista de preparación institucional](INSTITUTIONAL-READINESS.md).
+
+## Contribuir y siguientes pasos
+
+- Ejecutar pruebas de paquete y gates sintéticos en entornos aislados.
+- Revisar el código y la evidencia exacta antes de promover ramas candidatas.
+- Unificar APIs compartidas de fhircore y fijar versiones compatibles;
+  demostrar componentes y perfiles con pruebas de identidad, fallo y
+  validación independientes.
+- Preparar publicaciones CRAN compatibles de los paquetes y un manifiesto
+  de integración estable; no instalar dependencias de GitHub al cargar.
+- Validar con un piloto autorizado antes de cualquier uso institucional.
+
+[CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) ·
+[Hoja de ruta](ROADMAP.md) · [English README: métricas por etapa, arquitectura y ejemplos](README.md).
+
+Fabricio Salas Guerrero · [ORCID](https://orcid.org/0000-0001-5077-1522).
+HL7 FHIR es un estándar de HL7 International. No hay aval oficial ni
+certificación clínica implícita.
