@@ -1,10 +1,18 @@
 # Explicit opt-in development partition contract. This is synthetic-only,
 # not a scheduler, source matcher, privacy boundary, or runtime model validator.
-.stack_partition_pins <- function() c(
+.stack_partition_pins <- function(lane="phase2") {
+  if(identical(lane,"public-r4-persistent")) return(c(
+    fhirviews="8c5f4805699398f66080965fe4de7cf87510d8de",
+    fhircore="429a67d2ad7d8d9bf42ba85bcd0937fdb763a607",
+    fhirbuild="7e722bccce608be7ac301051a728b58601576bc0",
+    fhiretl="1fc072e74ddd7363a2f4541864dc68d8540ebb32"))
+  if(!identical(lane,"phase2")) .stack_partition_stop("unknown_engine_lane")
+  c(
   fhirviews="8c5f4805699398f66080965fe4de7cf87510d8de",
   fhircore="445b4055b0412a659acb28b5ea611d4a5f8111d2",
   fhirbuild="061667b193224362cc84d54461fe465e9e81d385",
   fhiretl="578397be5cc9244f49a06e347573ab5b06a74740")
+}
 .stack_partition_versions <- function() c(fhirviews="0.6.0.9000",
   fhircore="0.1.0.9000",fhirbuild="0.3.0.9000",fhiretl="0.2.0.9001")
 
@@ -61,7 +69,7 @@
 stack_partition_preview <- function(partitions, source_scope, run=FALSE,
     workers=1L, expected_engine_shas=NULL, max_partition_rows=1000L,
     max_total_rows=4000L, max_partition_bytes=4194304L,
-    max_total_bytes=16777216L) {
+    max_total_bytes=16777216L, engine_lane="phase2") {
   if(!identical(run,TRUE)&&!identical(run,FALSE)) .stack_partition_stop("invalid_mode")
   if(!.stack_partition_scalar(source_scope)||
      !grepl("^demo-[A-Za-z0-9.-]{1,59}$",source_scope))
@@ -99,11 +107,11 @@ stack_partition_preview <- function(partitions, source_scope, run=FALSE,
   }
   if(sum(rows)>max_total_rows||sum(sizes)>max_total_bytes)
     .stack_partition_stop("total_input_limit")
-  pins<-.stack_partition_pins()
+  pins<-.stack_partition_pins(engine_lane)
   plan<-list(contract="fhirstack-closed-partition-preview-v2",
     status="plan",source_scope=source_scope,partition_order=names(partitions),
     input_rows=as.integer(rows),estimated_input_bytes=sizes,
-    workers=as.integer(workers),engine_shas=pins,
+    workers=as.integer(workers),engine_shas=pins,engine_lane=engine_lane,
     bounds=list(max_partition_rows=as.integer(max_partition_rows),
       max_total_rows=as.integer(max_total_rows),
       max_partition_bytes=as.integer(max_partition_bytes),

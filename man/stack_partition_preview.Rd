@@ -5,7 +5,8 @@
 stack_partition_preview(partitions, source_scope, run = FALSE,
   workers = 1L, expected_engine_shas = NULL,
   max_partition_rows = 1000L, max_total_rows = 4000L,
-  max_partition_bytes = 4194304L, max_total_bytes = 16777216L)
+  max_partition_bytes = 4194304L, max_total_bytes = 16777216L,
+  engine_lane = "phase2")
 }
 \arguments{
 \item{partitions}{Ordered, uniquely named list (up to eight) of uniquely
@@ -22,6 +23,7 @@ refuse that mode; caller can explicitly choose one.}
 \item{expected_engine_shas}{Exact named reviewed development fhirviews,
 fhircore, fhirbuild and fhiretl source pins from the plan; required for actual
 preview. ETL metadata pin is recorded, but ETL is not executed.}
+\item{engine_lane}{Exact reviewed development compatibility lane. Default "phase2" is unchanged; explicitly select "public-r4-persistent" for the separately verified new public terminology/persistent fixture combination. Other lane names are refused. No dynamic or automatic pin selection.}
 \item{max_partition_rows,max_total_rows}{Input row bounds (maximum 1000 per
 partition and 4000 total).}
 \item{max_partition_bytes,max_total_bytes}{Bounds on estimated input

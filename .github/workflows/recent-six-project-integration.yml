@@ -1,0 +1,83 @@
+name: Recent six-project public terminology, canonical partition, persistent and drug preview QA
+on:
+  push:
+    branches: ['candidate/recent-six-project-integration']
+    paths: ['R/partition-preview.R','man/stack_partition_preview.Rd','.github/workflows/recent-six-project-integration.yml','benchmarks/recent-six-project-integration.R']
+permissions:
+  contents: read
+jobs:
+  bounded:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      QA_VIEW_SHA: 8c5f4805699398f66080965fe4de7cf87510d8de
+      QA_CORE_SHA: 429a67d2ad7d8d9bf42ba85bcd0937fdb763a607
+      QA_BUILD_SHA: 7e722bccce608be7ac301051a728b58601576bc0
+      QA_ETL_SHA: 1fc072e74ddd7363a2f4541864dc68d8540ebb32
+      QA_STACK_SHA: ${{ github.sha }}
+      QA_OMOP_SHA: 70b9ad548009a273655557c5a59cdcc12c16075d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install explicit dependencies
+        run: Rscript -e 'install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2","testthat"),dependencies=NA)'
+      - name: Install six exact GitHub source pins
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          pins <- c(fhirviews=Sys.getenv("QA_VIEW_SHA"),fhircore=Sys.getenv("QA_CORE_SHA"),fhirbuild=Sys.getenv("QA_BUILD_SHA"),fhiretl=Sys.getenv("QA_ETL_SHA"),fhirstack=Sys.getenv("QA_STACK_SHA"),fhiromopflow=Sys.getenv("QA_OMOP_SHA"))
+          for (p in names(pins)) {
+            stopifnot(grepl("^[0-9a-f]{40}$",pins[[p]]))
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[[p]]),dependencies=NA,upgrade="never",build_vignettes=FALSE,auth_token=Sys.getenv("GITHUB_PAT"))
+            d <- packageDescription(p)
+            stopifnot(identical(d$RemoteSha,pins[[p]]),identical(d$RemoteUsername,"f-slg"),identical(d$RemoteRepo,p))
+            cat("Candidate",p,d$Version,d$RemoteSha,"\n")
+          }
+      - name: Stage exact public R4/R5 model archives before bounded QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          core="$RUNNER_TEMP/crossqa-core"
+          git init -q "$core"
+          git -C "$core" fetch --depth=1 https://github.com/f-slg/fhircore.git "$QA_CORE_SHA"
+          git -C "$core" checkout --detach FETCH_HEAD
+          test "$(git -C "$core" rev-parse HEAD)" = "$QA_CORE_SHA"
+          export CORE_SOURCE="$core"
+          python3 - <<'PY'
+          import csv,hashlib,os,pathlib,subprocess,sys
+          core=pathlib.Path(os.environ["CORE_SOURCE"])
+          sys.path.insert(0,str(core/"tools"))
+          from model_inventory import PACKAGES,extract_selected
+          approved={
+            "4.0.1":"b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091",
+            "5.0.0":"74b27cd1bfce9e80eaceac431edf230b0945a443564fbf5512f82e5fa50a80d4"}
+          with (core/"inst/extdata/model-observed-packages.csv").open(newline="") as f:
+            rows={r["version"]:r for r in csv.DictReader(f)}
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"crossqa-models"
+          root.mkdir()
+          for version,label in [("4.0.1","R4"),("5.0.0","R5")]:
+            assert rows[version]["archive_sha256"]==approved[version]
+            archive=root/(label+".tgz");out=root/label;out.mkdir()
+            subprocess.run(["curl","-fsSL","--max-time","120","--max-filesize",str(100*1024**2),"--proto","=https","--proto-redir","=https","-H","FHIR-Package-Download: tarball",f"https://packages2.fhir.org/packages/{PACKAGES[version]}/{version}","-o",str(archive)],check=True)
+            with archive.open("rb") as f: actual=hashlib.file_digest(f,"sha256").hexdigest()
+            assert actual==approved[version]
+            extract_selected(archive,out)
+            if version=="4.0.1":
+              with open(os.environ["GITHUB_ENV"],"a") as f:f.write(f"QA_R4_ARCHIVE={archive}\n")
+            else: archive.unlink()
+            print("STAGED",version,actual)
+            with open(os.environ["GITHUB_ENV"],"a") as f:f.write(f"QA_{label}_DIR={out}\n")
+          PY
+      - name: Verify no egress and execute bounded synthetic integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          host_ns="$(readlink /proc/self/ns/net)"
+          qa_uid="$(id -u)"
+          sudo unshare --net -- setpriv --reuid "$qa_uid" --regid "$(id -g)" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$qa_uid" QA_RUN=true QA_VIEW_SHA="$QA_VIEW_SHA" QA_CORE_SHA="$QA_CORE_SHA" QA_BUILD_SHA="$QA_BUILD_SHA" QA_ETL_SHA="$QA_ETL_SHA" QA_STACK_SHA="$QA_STACK_SHA" QA_OMOP_SHA="$QA_OMOP_SHA" QA_R4_DIR="$QA_R4_DIR" QA_R5_DIR="$QA_R5_DIR" QA_R4_ARCHIVE="$QA_R4_ARCHIVE" bash -ec 'test "$(readlink /proc/self/ns/net)" != "$QA_HOST_NETNS"; test "$(ip -o link show | awk -F "[: ]+" "{print \$2}")" = lo; test -z "$(ip -o route show)"; test -z "$(ip -6 -o route show)"; Rscript --vanilla benchmarks/recent-six-project-integration.R'
