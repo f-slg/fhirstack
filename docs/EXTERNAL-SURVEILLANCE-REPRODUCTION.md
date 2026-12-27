@@ -69,3 +69,20 @@ The earlier official closed graph base validator observed 0 error/fatal, 12 warn
 ## Evidence to return to the maintainer
 
 Record exact checkout commit and package RemoteSha/version rows, platform/R version, staging dependency versions, whether network namespace gate passed, source/fixture hash, table content hashes/row counts/run statuses, exact negative refusal and unchanged checkpoint checks, and logs/errors/exceptions. Save console output locally if desired. Never send real resource payloads, PHI, credentials, tokens, signed URLs, database handles or device details. Independent lab execution is voluntary; no contact/report sent on user behalf. Report the scope and any reproducible mismatch. Zero errors in this miniature are not a production or clinical readiness claim.
+
+## Observed miniature reproduction
+
+**PASS** [CI 52031947400](https://github.com/f-slg/fhirstack/actions/runs/52031947400), job160880282643, exact executable QA commit `d897700266816bdb199d968eea99b9c4aa662d9a`; the five development package pins and version metadata matched. Ubuntu runner Linux x86_64, R4.6.2 (2026-10-29), DBI1.4.0, RSQLite3.54.1, digest0.6.39, jsonlite2.1.0, cli3.6.6, V8 8.3.0. Exact original generator and NDJSON SHA256 matched; real graph/strict reader/SQLite APIs executed in verified nonroot distinct namespace with lo only and no routes. Actual 8 unique resources / 8 exact closed edges / 5 managed views.
+
+Expected reference SHA256 for all five input sources (same original NDJSON):
+`66336e050b945eb366fc3ada5d85b349d1a6afffca1e664bef8f2164cf47ba2c`.
+
+| Managed projection | Rows | Observed content SHA256 | Observed run ID |
+|---|---:|---|---|
+| patient |3|`fefb1fdbef2ecc3ced3867e05c562eed06aa694e8a67a59ddb750cd020c83794`|`d2abef84d75edd76bd939c84c43d8f2183d640d69860db135fedd256a19aa496`|
+| encounter |1|`d5ffb9f3b9df163eb76ff9e56125929b4a90a7e223926d8ed4fa55e8ba116c6e`|`cccce6e4dd1672fc4da47519c3592e1546ebcee4fa4edb2cc5b7cf91232030a0`|
+| notification |1|`a6c6bedf0a01166594882e9d43aaa37ebded94103e20c19440845ec69033ae7a`|`96a8307d8527aa7a821f47cf083c1a822e2bb0c2af4a0bbef892d43d9758e9ad`|
+| report |1|`0e6f97c47db81ae234e12eba80137f7066ff78e5b9d58007d0cf689362b41162`|`6dfdb8dc3f26e3c33a5ccf326ee54a8a14ce6575a4ac161618fc76831d482b94`|
+| vaccination |2|`e1bee84362d389eca790872b9b45392b0c431be3173b96e4e8f10e8bbf8e0029`|`5404a8efd45ce438a02f21382170456392b3c9370dc70cd681162e4257cea204`|
+
+All first results committed and repeat unchanged. Input and expected rows/reference equality are enforced by script. Compare content hashes to this known platform/version witness; record any differing external result for review. Run IDs are observed identifiers, not assumed universal across future platform/library/engine releases; the script demands exact same run ID and checkpoint on same-input replay in its own environment. Missing local graph reference refused, duplicate JSON member refused via strict reader and managed replacement rollback, all prior five checkpoints and table snapshots unchanged. No server transport, real health data or full clinical validation. Ordinary lane not rerun in this miniature; separate prior freeze evidence and `ordinary-check` instructions above remain distinct. No main change, tag, built bundle distribution or CRAN submission.
