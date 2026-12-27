@@ -15,9 +15,9 @@
 | [fhirviews](https://github.com/f-slg/fhirviews) | Cliente FHIR, FHIRPath y SQL on FHIR; motores V8 y DuckDB experimental |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Extracción acotada, ETL, analítica transaccional, checkpoint y repetición idempotente; SQLite destino verificado |
 | **fhirstack** | Manifiestos, diagnóstico, planes de instalación explícitos e integración sintética reproducible; sin instalaciones implícitas |
-| [fhircdm](https://github.com/f-slg/fhircdm) | Proyecto independiente experimental orientado a CDM; OMOP CDM 5.4 es el primer adaptador sintético FHIR R4 de tres tablas en main, sin vocabulario real ni CDM completo; no incluido en el conjunto de cinco fuentes |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Proyecto independiente experimental orientado a CDM; OMOP CDM 5.4 de tres tablas en main y seis en candidato; PCORnet DEMOGRAPHIC separado en desarrollo, sin vocabulario real ni CDM completo; no incluido en el conjunto de cinco fuentes |
 
-Flujo local: fuente sintética → fhirbuild → FHIR NDJSON/grafo → fhiretl/fhirviews → tabla analítica. fhircore aporta contratos de modelo e identidad; fhirstack coordina y documenta la evidencia. HAPI, el validador oficial HL7 y [Helios FHIR Server](https://github.com/HeliosSoftware/hfs)/[Integration Engine](https://github.com/HeliosSoftware/hie) son capas externas complementarias. No afirmamos superioridad, certificación ni integración de producción. OMOP es otro flujo independiente y optativo.
+Flujo local: fuente sintética → fhirbuild → FHIR NDJSON/grafo → fhiretl/fhirviews → tabla analítica. fhircore aporta contratos de modelo e identidad; fhirstack coordina y documenta la evidencia. HAPI, el validador oficial HL7 y [Helios FHIR Server](https://github.com/HeliosSoftware/hfs)/[Integration Engine](https://github.com/HeliosSoftware/hie) son capas externas complementarias. No afirmamos superioridad, certificación ni integración de producción. Los adaptadores OMOP y PCORnet son otros flujos independientes y optativos.
 
 ## Versiones ordinarias propuestas y congeladas, no publicadas
 
@@ -60,6 +60,38 @@ stack_demo()                         # sólo plan
 ```
 
 Perfil inicial utiliza fhirviews 0.5.1 y commits públicos fijados de fhirbuild/fhiretl, y pin de metadatos fhircore. La [PR #1 corregida](https://github.com/f-slg/fhirstack/pull/1) contiene pruebas adicionales de ese perfil, no necesariamente en main. El [README inglés](README.md#original-default-branch-metadata-diagnostics) conserva los pins originales. No instalar automáticamente, no sustituir silenciosamente versiones.
+
+## Integración de desarrollo actual: seis paquetes con commits exactos
+
+El antiguo proyecto experimental `fhiromopflow` se denomina ahora **fhircdm**. Se mantienen seis paquetes independientes en R, no siete. Las pruebas históricas conservan su identidad original. Su rama principal mantiene el adaptador original de tres tablas; OMOP de seis tablas y PCORnet son candidatos de desarrollo separados de las cinco fuentes congeladas.
+
+[CI 52031657764](https://github.com/f-slg/fhirstack/actions/runs/52031657764) verificó ambas instalaciones independientes. [Informe observado](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md) · [Script R exacto](https://github.com/f-slg/fhirstack/blob/061493db0429ab00076b69b75eee38eb88f013ae/benchmarks/six-project-fhircdm-consolidation.R) · [Matriz de capacidades](https://github.com/f-slg/fhiretl/blob/acf89d0b50701b246f55e9006196b5647bbcca2d/docs/SIX-PACKAGE-CAPABILITY-MATRIX.md). Instalación de desarrollo explícita en biblioteca aislada y sólo con pins revisados; sin instalaciones implícitas ni actualización automática.
+
+| Paquete | Versión de desarrollo | Commit realmente instalado, carril A |
+|---|---|---|
+| fhirviews | 0.6.0.9000 | [8c5f4805699398f66080965fe4de7cf87510d8de](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de) |
+| fhircore | 0.1.0.9000 | [429a67d2ad7d8d9bf42ba85bcd0937fdb763a607](https://github.com/f-slg/fhircore/tree/429a67d2ad7d8d9bf42ba85bcd0937fdb763a607) |
+| fhirbuild | 0.3.0.9000 | [7e722bccce608be7ac301051a728b58601576bc0](https://github.com/f-slg/fhirbuild/tree/7e722bccce608be7ac301051a728b58601576bc0) |
+| fhiretl | 0.2.0.9001 | [1fc072e74ddd7363a2f4541864dc68d8540ebb32](https://github.com/f-slg/fhiretl/tree/1fc072e74ddd7363a2f4541864dc68d8540ebb32) |
+| fhirstack | 0.1.0.9000 | [49a8b7bcba9fc26609016301f005fbd18c50af87](https://github.com/f-slg/fhirstack/tree/49a8b7bcba9fc26609016301f005fbd18c50af87) |
+| fhircdm | 0.0.3.9000 | [26580cdb901b7dd0202eab2d31550e70a3788236](https://github.com/f-slg/fhircdm/tree/26580cdb901b7dd0202eab2d31550e70a3788236) |
+
+El carril B sustituye únicamente fhircdm por [0.0.4.9000, 0a66fa65e572ab217c4df029e418a324745a6df1](https://github.com/f-slg/fhircdm/tree/0a66fa65e572ab217c4df029e418a324745a6df1). En ninguno se instaló el namespace anterior. Ambos verificaron lectura estricta, siete recursos ficticios/nueve referencias cerradas del fixture, dos Patient proyectados a SQLite, repetición sin cambios, rollback y rechazo de pin/duplicado incorrecto.
+
+- **OMOP CDM 5.4:** seis tablas de previsualización, siete filas (dos PERSON, una en VISIT_OCCURRENCE, MEASUREMENT, CONDITION_OCCURRENCE, PROCEDURE_OCCURRENCE y DRUG_EXPOSURE). FK del fixture, huellas verificadas independientemente, repetición reordenada idéntica y rechazo de contexto ausente sin tablas parciales. Cantidad de medicamento sintética, no dosis clínica inferida.
+- **PCORnet CDM 7.0 (sólo carril B):** DEMOGRAPHIC independiente con 2 filas/24 columnas, crosswalk seudónimo explícito y huella exacta de la hoja pública. Fecha completa conservada, parcial sin imputar; género administrativo no equivale a sexo/género de identidad. Mismo id de otra fuente explícita con distinto seudónimo suministrado, sin inferencia ni vinculación automática entre modelos. Repetición reordenada y negativas de ámbito/esquema/ambigüedad. No base OMOP/PCORnet completa, DQD ni validación clínica.
+
+### Cobertura real R4 de construcción a ETL
+
+La PR #49 real de fhirviews, [672ada20](https://github.com/f-slg/fhirviews/pull/49), y su descendiente estricto 8c5f4805 declaran ambos 0.6.0.9000; 0.7.0 es una versión prevista, no publicada. [Comparación acotada aprobada](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md): 139 reconstrucciones normalizadas de 135 tipos más ocho casos sintéticos. Sólo el descendiente tiene lector estricto y supera el carril estricto actual; no sustituirlo por la cabeza anterior.
+
+[CI 52026692069](https://github.com/f-slg/fhirstack/actions/runs/52026692069) verificó **143 tipos ordinarios / 147 registros / 143 tablas SQLite**: igualdad de construcción y wire, lectura estricta, identidad/versiones, huella de fuente y contenido tipado, carga confirmada y repetición sin cambios. Una versión presente y 146 ausentes (no inventadas), sin duplicados tipo/id en el fixture; ciclo ETL observado 5,486 s, no SLA. [Matriz real por tipo](https://github.com/f-slg/fhirstack/blob/6f762fa297a314dd4c7980f1db2128401cf86b5e/benchmarks/R4-STRICT-ETL-OBSERVED-52026692069.csv). Binary, Bundle y Parameters requieren rutas especiales y se rechazan en ETL genérico. Los ejemplos no constituyen un grafo cerrado colectivo; la validación externa conserva resultados desfavorables.
+
+### Particiones canónicas y Bulk Data (desarrollo separado)
+
+- `stack_partition_preview()`: API R candidata de particiones ordenadas de fuentes explícitas; serial por defecto de ejecución, plan sin efectos por defecto. Sólo Linux permite optativamente dos workers fork no interactivos, con rechazo en plataformas no compatibles. Límites de recursos/bytes, rechazo de id duplicado o referencia cruzada/ausente, limpieza de staging privado; LF canónico sólo delimitadores, sin cambiar datos/decimales. [Prueba multiplataforma](https://github.com/f-slg/fhirstack/blob/19d539a6ab044a55a0c3e49a5b196bfd9e7d6dfd/benchmarks/PARTITION-CANONICAL-LF-OBSERVED.md) verificó huella canónica idéntica Linux/Windows/macOS; los bytes originales CRLF de Windows son diferentes. El carril de seis paquetes usa `engine_lane="public-r4-persistent"` y vector SHA explícito; conserva el carril phase2 anterior. Sin destinos remotos.
+- [Helios FHIR Accelerator Bulk 2.0.0](https://hl7.org/fhir/us/ph-bulk-data/INFORMATIVE2/en/index.html) es una guía informativa de EE.UU., distinta del servidor Rust Helios Software. [QA hermética de manifiesto Bulk Data STU4](https://github.com/f-slg/fhirstack/blob/4acda703adadff8fef6534f274e8b2017617324e/benchmarks/BULK-PUBLIC-HEALTH-LOCAL-OBSERVED.md) según forma de archivo de un tipo de [Bulk Data 4.0.0 R4](https://hl7.org/fhir/uv/bulkdata/4.0.0/en/export.html): tres archivos prerecibidos, Device ×2 y Location ×1 sin pacientes, dos referencias conocidas, SHA/tamaño/conteo/vencimiento, SQLite repetición y rollback, 22 rechazos incluyendo URL externa/archivo, vencimiento, autenticación y outcome/delete/link. URLs son claves inertes, nunca solicitudes HTTP. Sin export/poll/download, OAuth, cohorte ni certificación; es prueba QA para un posible módulo, no API publicada.
+- [Escala mixta indexada 100.000 recursos](https://github.com/f-slg/fhirstack/blob/33983360651566da67ec0902eb131e823abbad01/benchmarks/MIXED-GRAPH-INDEXED-OBSERVED.md) de combinación anterior exacta, 20.000 familias de cinco tipos, 160.000 referencias cerradas, carga/checkpoint/repetición/rollback; 515,564 s totales y pico RSS 421.008 KiB. Se conserva el primer fallo por timeout en comprobación de integridad y la corrección medida mediante índice. No un millón, ni comparabilidad con el perfil actual o SLA productivo.
 
 ## Evidencia experimental aparte de las cinco fuentes
 

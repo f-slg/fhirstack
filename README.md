@@ -15,7 +15,7 @@
 | [fhirviews](https://github.com/f-slg/fhirviews) | FHIR client, FHIRPath and SQL on FHIR analytical projection via V8 or experimental DuckDB | Engine and release capabilities differ; projection does not validate clinical semantics |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Transactional local analytics, source contracts, checkpoints, replay and bounded extraction previews | SQLite destination demonstrated; other database routes are separately qualified as source previews |
 | **fhirstack** | Local compatibility manifests, diagnostics, explicit installation plans, tiny synthetic integration and versioned evidence | No implicit installs, mandatory GitHub imports, service or production certification |
-| [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 is the first bounded synthetic FHIR R4 adapter (three table shapes on main) | Separate experimental project, no real terminology or complete CDM; **not** part of the five frozen archives |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 (three table shapes on main; six-table development preview) and separate PCORnet DEMOGRAPHIC candidate | Separate experimental project, no real terminology or complete CDM; **not** part of the five frozen archives |
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ flowchart LR
     G -.-> C
     G -.-> V
     G -.-> E
-    N -. "independent experimental branch" .-> O["fhircdm: synthetic OMOP preview"]
+    N -. "independent experimental branch" .-> O["fhircdm: OMOP / PCORnet previews"]
     N -. "external validation / service" .-> H["HAPI FHIR / HL7 Validator"]
     N -. "independent integration / analytics" .-> L["Helios"]
 ```
@@ -109,6 +109,46 @@ stack_demo()                        # plan only
 ```
 
 Initial manifest pins fhirviews 0.5.1, fhirbuild `e844fce036fe97e4e27c83409303726e1787db97`, fhiretl `1b133866718fd2360b0523b0f95a341c8f176661` and optional core metadata `566d1e37f53fc86b8ea52c3c55ab63e4edc7099d`. The [corrected institutional baseline PR #1](https://github.com/f-slg/fhirstack/pull/1) used a different exact stack SHA and later verified the two-row demonstration with those pins. Do not infer that a fix tested on a branch is present on main.
+
+## Current development integration: six packages, exact candidate pins
+
+The former experimental `fhiromopflow` project is now named **fhircdm**. The ecosystem remains six independent R packages, not seven; the older evidence retains its original source/namespace attribution. The canonical package's default branch still exposes the original three-table preview. Six-table OMOP and PCORnet are independently tested development candidates, not additions to the frozen ordinary release family.
+
+Both independent local candidate lanes passed [CI 52031657764](https://github.com/f-slg/fhirstack/actions/runs/52031657764). See the [observed six-project report](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md), [exact R test entrypoint](https://github.com/f-slg/fhirstack/blob/061493db0429ab00076b69b75eee38eb88f013ae/benchmarks/six-project-fhircdm-consolidation.R) and [cross-package capability matrix](https://github.com/f-slg/fhiretl/blob/acf89d0b50701b246f55e9006196b5647bbcca2d/docs/SIX-PACKAGE-CAPABILITY-MATRIX.md). Install pins only for deliberate experimental reconstruction in a dedicated R library, never on package load or as an automatic dependency update.
+
+| Project | Installed development version | Actual tested commit, lane A |
+|---|---|---|
+| fhirviews | 0.6.0.9000 | [8c5f4805699398f66080965fe4de7cf87510d8de](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de) |
+| fhircore | 0.1.0.9000 | [429a67d2ad7d8d9bf42ba85bcd0937fdb763a607](https://github.com/f-slg/fhircore/tree/429a67d2ad7d8d9bf42ba85bcd0937fdb763a607) |
+| fhirbuild | 0.3.0.9000 | [7e722bccce608be7ac301051a728b58601576bc0](https://github.com/f-slg/fhirbuild/tree/7e722bccce608be7ac301051a728b58601576bc0) |
+| fhiretl | 0.2.0.9001 | [1fc072e74ddd7363a2f4541864dc68d8540ebb32](https://github.com/f-slg/fhiretl/tree/1fc072e74ddd7363a2f4541864dc68d8540ebb32) |
+| fhirstack | 0.1.0.9000 | [49a8b7bcba9fc26609016301f005fbd18c50af87](https://github.com/f-slg/fhirstack/tree/49a8b7bcba9fc26609016301f005fbd18c50af87) |
+| fhircdm | 0.0.3.9000 | [26580cdb901b7dd0202eab2d31550e70a3788236](https://github.com/f-slg/fhircdm/tree/26580cdb901b7dd0202eab2d31550e70a3788236) |
+
+Lane B independently replaces only fhircdm with [0.0.4.9000, 0a66fa65e572ab217c4df029e418a324745a6df1](https://github.com/f-slg/fhircdm/tree/0a66fa65e572ab217c4df029e418a324745a6df1). Neither lane installed the old package namespace. Both passed exact strict FHIR reading, seven synthetic resources and nine explicitly closed references, two Patient rows with SQLite committed/unchanged replay and malformed replacement rollback. Scoped identity and exact candidate metadata were checked, including wrong core pin and duplicate refusal.
+
+- **OMOP CDM 5.4**: bounded six-table preview, seven rows: PERSON (2), VISIT_OCCURRENCE, MEASUREMENT, CONDITION_OCCURRENCE, PROCEDURE_OCCURRENCE and DRUG_EXPOSURE (one each). Verified fixture foreign keys, independently calculated table/ledger/manifest digests and reordered replay; missing context refused without partial tables. Drug quantity is a toy count, not an inferred clinical dose.
+- **PCORnet CDM 7.0 (lane B only)**: independent 2-row, 24-column DEMOGRAPHIC preview from the same fictional Patient snapshot. Caller-provided pseudonymous scoped crosswalk, exact public specification sheet fingerprint; full date retained, partial date remains missing, administrative gender not inferred as sex or gender identity. Reordered input equal, wrong schema/scope or ambiguous crosswalk refused. Same source id in a distinct explicit scope receives a different supplied pseudonym. No automatic cross-model identity linkage, no full OMOP or PCORnet database/DQD/clinical conformance.
+
+### Broad R4 construction-to-ETL gate
+
+The actual open fhirviews PR #49 head [672ada20](https://github.com/f-slg/fhirviews/pull/49) and its strict-reader descendant 8c5f4805 both declare **0.6.0.9000**; 0.7.0 is planned, not a published version. Both [passed the bounded comparison](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md): 139 existing normalized example reconstructions across 135 types and eight synthetic gap cases. Only the descendant exposes the strict reader and passes the current stack's exact strict lane; do not substitute the earlier head.
+
+The exact descendant independently passed [CI 52026692069](https://github.com/f-slg/fhirstack/actions/runs/52026692069): **143 ordinary R4 types / 147 literal records / 143 SQLite tables**. Actual construction-to-wire equality, strict parse, projected id/version multiset, source and typed-table SHA, committed and unchanged replay. One nonmissing version, 146 missing versions retained; no duplicate type/id in the fixture. 5.486 seconds observed ETL loop, not a throughput guarantee. [Machine-readable per-type evidence](https://github.com/f-slg/fhirstack/blob/6f762fa297a314dd4c7980f1db2128401cf86b5e/benchmarks/R4-STRICT-ETL-OBSERVED-52026692069.csv). Binary, Bundle and Parameters are three special types with separate API routes; generic row ETL refuses them. These fixture records are not collectively a closed graph. The independent external validation results below remain distinct and include errors.
+
+### Canonical partition preview (development API only)
+
+At the exact reviewed fhirstack candidate, `stack_partition_preview()` accepts explicitly ordered independent source partitions, not inferred matching or a distributed scheduler. Its default is a plan; serial preview must be requested explicitly with the exact reviewed engine SHA vector. Linux-only opt-in two-worker fork, with unsupported platform/interactive refusal; no native threads calling R. Bounded resource/byte limits, no cross-partition dangling or duplicate identity, private staging cleanup. Canonical LF-delimited NDJSON preserves JSON bytes/decimal lexemes; raw Windows CRLF source hashes remain distinct.
+
+[Cross-platform evidence](https://github.com/f-slg/fhirstack/blob/19d539a6ab044a55a0c3e49a5b196bfd9e7d6dfd/benchmarks/PARTITION-CANONICAL-LF-OBSERVED.md) verified canonical wire/manifest equality on Linux, Windows and macOS, serial and Linux fork parity on the tested tiny fixture, with raw CRLF differences recorded. The newer six-package lane above explicitly uses `engine_lane="public-r4-persistent"` with the reviewed exact pins; the default phase2 lane remains older and separate. No caller destination write, clinical validation or production scheduler.
+
+### Public-health Bulk Data handoff (QA only)
+
+The [Helios FHIR Accelerator bulk public-health guide 2.0.0](https://hl7.org/fhir/us/ph-bulk-data/INFORMATIVE2/en/index.html) is US-realm R4 informative material, distinct from the Helios Software HFS server. A separate [hermetic STU4 Bulk Data export-manifest handoff](https://github.com/f-slg/fhirstack/blob/4acda703adadff8fef6534f274e8b2017617324e/benchmarks/BULK-PUBLIC-HEALTH-LOCAL-OBSERVED.md) used the current R4 [Bulk Data Access 4.0.0 spec](https://hl7.org/fhir/uv/bulkdata/4.0.0/en/export.html) single-type-file shape, exact receipt SHA/count/size and a separate expiry clock. Three pre-staged nonpatient resources (Device ×2, Location ×1), two known fixture references, strict local R/SQLite committed replay, malformed replacement rollback and 22 deliberate refusals (including external/file URL, expiry, auth, nonempty outcome/deleted/link). URLs are inert fixture keys, never HTTP requests. No actual export/poll/download, OAuth, patient cohort, official accelerator conformance or Ecuadorian regulatory claim. This remains a QA proof for a possible module, not a new shipped package or API.
+
+### Mixed graph scale and R-first design
+
+A separate [indexed 100,000-resource mixed-graph benchmark](https://github.com/f-slg/fhirstack/blob/33983360651566da67ec0902eb131e823abbad01/benchmarks/MIXED-GRAPH-INDEXED-OBSERVED.md) verified 20,000 independent families across five resource types, 160,000 closed references, exact ETL tables/checkpoints, replay and rollback; measured total 515.564 seconds and 421,008 KiB peak RSS. The earlier attempt timed out during integrity checks; a measured indexed equality join fixed that fixture bottleneck. This result uses an older exact development combination, not today's canonical six-package lane. No million-resource test, clinical or production throughput claim.
 
 ## Development evidence — not included in the five-source freeze
 
