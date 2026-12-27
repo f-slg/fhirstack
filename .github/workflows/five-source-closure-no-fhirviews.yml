@@ -2,7 +2,7 @@ name: Independent five R source closure with published fhirviews read-only
 on:
   push:
     branches: [qa/five-source-closure-no-fhirviews]
-    paths: ['.github/workflows/five-source-closure-no-fhirviews.yml']
+    paths: ['.github/workflows/five-source-closure-no-fhirviews.yml','tools/no_views_closure.sh']
   workflow_dispatch:
 permissions:
   contents: read

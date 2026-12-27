@@ -22,6 +22,6 @@ python3 "$root/tools/audit_no_views_closure.py" --verify-all
 # Other components have separate package-level checks by their owners.
 cd "$root/closure-check"
 _R_CHECK_CRAN_INCOMING_REMOTE_=false R CMD check --as-cran --no-manual "$root/closure-output/fhirstack_0.1.0.tar.gz"
-cat "STACK_CHECK_STATUS"
+echo "STACK_CHECK_STATUS"
 grep '^Status:' fhirstack.Rcheck/00check.log
 ! grep -E '^Status:.*(ERROR|WARNING)' fhirstack.Rcheck/00check.log
