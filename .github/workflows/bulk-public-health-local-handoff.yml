@@ -1,0 +1,37 @@
+name: Hermetic Bulk Data STU4 manifest handoff QA
+on:
+  push:
+    branches: [qa/bulk-public-health-local-handoff]
+    paths: ['benchmarks/bulk-public-health-local-handoff.R','.github/workflows/bulk-public-health-local-handoff.yml']
+permissions:
+  contents: read
+jobs:
+  local-bulk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact reviewed fhirviews and fhiretl
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2"),dependencies=NA)
+          pins<-c(fhirviews="8c5f4805699398f66080965fe4de7cf87510d8de",
+                  fhirbuild="7e722bccce608be7ac301051a728b58601576bc0",
+                  fhircore="429a67d2ad7d8d9bf42ba85bcd0937fdb763a607",
+                  fhiretl="1fc072e74ddd7363a2f4541864dc68d8540ebb32")
+          for(p in c("fhirviews","fhircore","fhirbuild","fhiretl")){
+            remotes::install_github(paste0("f-slg/",p),ref=unname(pins[p]),dependencies=NA,upgrade="never",build_vignettes=FALSE)
+            stopifnot(identical(packageDescription(p)$RemoteSha,pins[[p]]))
+          }
+      - name: Execute actual bounded local manifest handoff without egress
+        shell: bash
+        run: |
+          set -euo pipefail
+          uid="$(id -u)"; gid="$(id -g)"; host="$(readlink /proc/self/ns/net)"
+          sudo unshare --net -- setpriv --reuid "$uid" --regid "$gid" --init-groups --no-new-privs -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" TZ=UTC LANG=C.UTF-8 QA_UID="$uid" QA_HOST_NS="$host" QA_RUN=true bash -ec 'test "$(readlink /proc/self/ns/net)" != "$QA_HOST_NS"; test -z "$(ip -o route show)"; test -z "$(ip -6 -o route show)"; Rscript --vanilla benchmarks/bulk-public-health-local-handoff.R'
