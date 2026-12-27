@@ -1,0 +1,36 @@
+name: External miniature surveillance reproduction protocol
+on:
+  push:
+    branches: [docs/external-surveillance-repro]
+    paths: ['docs/reproduce-surveillance.R','docs/fixtures/external-surveillance-generator.R','.github/workflows/external-surveillance-repro.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Exact five development component pins staged before isolation
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          install.packages(c("remotes","DBI","RSQLite","digest","jsonlite","cli","httr2","rlang","V8","xml2"),dependencies=NA)
+          pins<-c(fhirviews="8c5f4805699398f66080965fe4de7cf87510d8de",fhircore="429a67d2ad7d8d9bf42ba85bcd0937fdb763a607",
+                   fhirbuild="7e722bccce608be7ac301051a728b58601576bc0",fhiretl="1fc072e74ddd7363a2f4541864dc68d8540ebb32",
+                   fhirstack="49a8b7bcba9fc26609016301f005fbd18c50af87")
+          for(p in names(pins))remotes::install_github(paste0("f-slg/",p),ref=unname(pins[p]),dependencies=NA,upgrade="never",build_vignettes=FALSE)
+      - name: Run independent miniature in nonroot disconnected namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          host="$(readlink /proc/self/ns/net)"
+          uid="$(id -u)"; test "$uid" != 0
+          sudo unshare --net --fork -- runuser -u "$(id -un)" -- env -i PATH="$PATH" HOME="$HOME" R_LIBS_USER="$R_LIBS_USER" R_LIBS_SITE="" LANG=C.UTF-8 TZ=UTC QA_HOST_NS="$host" QA_UID="$uid" bash -ec 'Rscript --vanilla -e "invisible(parse(file=\"docs/reproduce-surveillance.R\"));invisible(parse(file=\"docs/fixtures/external-surveillance-generator.R\"))"; Rscript --vanilla docs/reproduce-surveillance.R dev'
