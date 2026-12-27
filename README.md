@@ -15,7 +15,7 @@
 | [fhirviews](https://github.com/f-slg/fhirviews) | FHIR client, FHIRPath and SQL on FHIR analytical projection via V8 or experimental DuckDB | Engine and release capabilities differ; projection does not validate clinical semantics |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Transactional local analytics, source contracts, checkpoints, replay and bounded extraction previews | SQLite destination demonstrated; other database routes are separately qualified as source previews |
 | **fhirstack** | Local compatibility manifests, diagnostics, explicit installation plans, tiny synthetic integration and versioned evidence | No implicit installs, mandatory GitHub imports, service or production certification |
-| [fhiromopflow](https://github.com/f-slg/fhiromopflow) | Independent bounded synthetic FHIR R4 → three OMOP CDM 5.4 table-shape previews | Separate experimental project, no real terminology or complete CDM; **not** part of the five frozen archives |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 is the first bounded synthetic FHIR R4 adapter (three table shapes on main) | Separate experimental project, no real terminology or complete CDM; **not** part of the five frozen archives |
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ flowchart LR
     G -.-> C
     G -.-> V
     G -.-> E
-    N -. "independent experimental branch" .-> O["fhiromopflow: synthetic OMOP preview"]
+    N -. "independent experimental branch" .-> O["fhircdm: synthetic OMOP preview"]
     N -. "external validation / service" .-> H["HAPI FHIR / HL7 Validator"]
     N -. "independent integration / analytics" .-> L["Helios"]
 ```
@@ -119,7 +119,7 @@ Initial manifest pins fhirviews 0.5.1, fhirbuild `e844fce036fe97e4e27c8340930372
 | Preserved prior validator outcomes | [HAPI replay](https://github.com/f-slg/fhirviews/actions/runs/51998782973) 145/146 no error/fatal; Parameters wrapper error. [Independent official HL7 Validator exact fixture set](https://github.com/f-slg/fhircore/actions/runs/52002118686) 59/146 zero-error and 87/146 with errors, 485 errors/526 warnings/65 information; they are not interchangeable validators. [Closed eight-resource synthetic graph](https://github.com/f-slg/fhircore/actions/runs/52003213281) 0 errors/12 warnings; negative controls fail appropriately. No clinical validation claim. |
 | Source adapters | Eight DB preview engines observed on separate development lanes: SQLite, PostgreSQL, MariaDB, MySQL, DuckDB, MongoDB, ClickHouse, H2; separate CSV/Parquet and NDJSON analytics. [Linux source tests](https://github.com/f-slg/fhiretl/actions/runs/52002562398), [additional source tests](https://github.com/f-slg/fhiretl/actions/runs/52003372264). [Firebird](https://github.com/f-slg/fhiretl/blob/docs/firebird-fixture-evidence/docs/FIREBIRD-FIXTURE-ADAPTER-OBSERVED.md) is a **ninth fixture-only experiment**, not promoted registry support; two rows with exact lexical values, eight refusal cases. No arbitrary driver or destination support. |
 | Native ADT and ORU | [Windows native whole-family test](https://github.com/f-slg/fhirstack/actions/runs/52003999466) verified R→Rust explicit locked executable, 2 ADT positives/1 refused, exact single/batch parity and replay. [ORU synthetic lab subset](https://github.com/f-slg/fhirbuild/actions/runs/52004236107) tested separately on Linux/Windows, 3 exact lexical values and 24 refusal cases each platform; not general HL7 v2 conversion. |
-| Independent OMOP | [Synthetic three-project integration](https://github.com/f-slg/fhiromopflow/actions/runs/52008085763), exact runtime 39690016, views8c5f and ETLb07a: 1 PERSON/1 VISIT_OCCURRENCE/1 MEASUREMENT preview, synthetic nonstandard concepts, manifest/provenance digest, FK and rollback, same-input replay, Patient identity projection. Local demo tables, not a valid OHDSI database or research-ready CDM. |
+| Independent OMOP | [Synthetic three-project integration](https://github.com/f-slg/fhircdm/actions/runs/52008085763), historical runtime 39690016 under the former name fhiromopflow, views8c5f and ETLb07a: 1 PERSON/1 VISIT_OCCURRENCE/1 MEASUREMENT preview, synthetic nonstandard concepts, manifest/provenance digest, FK and rollback, same-input replay, Patient identity projection. Local demo tables, not a valid OHDSI database or research-ready CDM. |
 
 ### Measured synthetic scale (separate development lane)
 
@@ -138,6 +138,6 @@ One measured sample per size, not deployment throughput or clinical document per
 - Confirm official base and applicable jurisdiction-specific profiles, terminology/vocabulary versions, independent clinical validation, schema and semantics. Missing/ambiguous data and reference failures must not be silently downgraded.
 - Independently audit supply chain, dependency versions, license/redistribution rights and HL7/FHIR name/trademark permissions. No official HL7, OHDSI or government endorsement.
 - Release in dependency order after owner approval: distinct fhirviews corrective 0.6.0 → fhircore → fhirbuild → fhiretl → fhirstack. The reported corrective deadline was 2027-01-14; review on January 7 does not itself authorize transmission. **No CRAN submission yet.** Local tests and Ubuntu clang/libc++ reproduction do not prove CRAN acceptance or an official Fedora check; prior manual evidence predates subsequent ETL/stack corrective patches.
-- Keep later development features and fhiromopflow separate; no automatic merge, install, tag, submission or remote writes. See [complete consolidated evidence and remaining gates](https://github.com/f-slg/fhirstack/blob/6670ae4179384eff0bbe6337d870f795520a068f/FAMILY-RELEASE-EVIDENCE.md).
+- Keep later development features and fhircdm separate; no automatic merge, install, tag, submission or remote writes. See [complete consolidated evidence and remaining gates](https://github.com/f-slg/fhirstack/blob/6670ae4179384eff0bbe6337d870f795520a068f/FAMILY-RELEASE-EVIDENCE.md).
 
 Original package code: MIT. HL7 and FHIR are registered trademarks of Health Level Seven International. Independent work; name authorization and applicable third-party rights remain release prerequisites. Author: Ronald Fabricio Salas Guerrero · [ORCID](https://orcid.org/0000-0001-5077-1522).
