@@ -53,7 +53,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libnode-dev libxml2-dev
-          Rscript --vanilla -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","digest","DBI","RSQLite","testthat","xml2"),dependencies=NA); a<-available.packages(); stopifnot("fhirviews"%in%rownames(a),a["fhirviews","Version"]=="0.5.1"); install.packages("fhirviews",dependencies=NA); d<-packageDescription("fhirviews");stopifnot(d$Version=="0.5.1",is.null(d$RemoteSha),is.null(d$RemoteType));cat("PUBLISHED_DEPENDENCY",d$Version,d$Repository,"\n")'
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","digest","DBI","RSQLite","testthat","xml2"),dependencies=NA); a<-available.packages(); stopifnot("fhirviews"%in%rownames(a),a["fhirviews","Version"]=="0.5.1"); install.packages("fhirviews",dependencies=NA); d<-packageDescription("fhirviews");stopifnot(d$Version=="0.5.1",is.null(d$RemoteSha),is.null(d$RemoteType));cat("PUBLISHED_DEPENDENCY",d$Version,d$Repository,"\n")'
       - name: Stage exact public R4 and R5 model metadata outside build
         run: |
           set -euo pipefail
