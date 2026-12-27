@@ -2,7 +2,7 @@ name: Independent five R source closure with published fhirviews read-only
 on:
   push:
     branches: [qa/five-source-closure-no-fhirviews]
-    paths: ['.github/workflows/five-source-closure-no-fhirviews.yml','tools/no_views_closure.sh']
+    paths: ['.github/workflows/five-source-closure-no-fhirviews.yml','tools/no_views_packaging.sh']
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,19 +54,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libnode-dev libxml2-dev
           Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","digest","DBI","RSQLite","testthat","xml2"),dependencies=NA); a<-available.packages(); stopifnot("fhirviews"%in%rownames(a),a["fhirviews","Version"]=="0.5.1"); install.packages("fhirviews",dependencies=NA); d<-packageDescription("fhirviews");stopifnot(d$Version=="0.5.1",is.null(d$RemoteSha),is.null(d$RemoteType));cat("PUBLISHED_DEPENDENCY",d$Version,d$Repository,"\n")'
-      - name: Stage exact public R4 and R5 model metadata outside build
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/closure-models/R4" "$RUNNER_TEMP/closure-models/R5"
-          for row in "4.0.1:R4:hl7.fhir.r4.core:b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091" "5.0.0:R5:hl7.fhir.r5.core:74b27cd1bfce9e80eaceac431edf230b0945a443564fbf5512f82e5fa50a80d4"; do
-            IFS=: read -r version label name sha <<< "$row"
-            archive="$RUNNER_TEMP/closure-models/$label.tgz"
-            curl -fsSL --max-time 120 --max-filesize 104857600 --proto '=https' --proto-redir '=https' -H 'FHIR-Package-Download: tarball' "https://packages2.fhir.org/packages/$name/$version" -o "$archive"
-            printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
-            PYTHONPATH="$PWD/sources/fhircore/tools" python3 -c 'import pathlib,sys;from model_inventory import extract_selected;extract_selected(pathlib.Path(sys.argv[1]),pathlib.Path(sys.argv[2]))' "$archive" "$RUNNER_TEMP/closure-models/$label"
-            rm "$archive"
-          done
-      - name: Build and install exact ordinary sources offline
+      - name: Build and install exact ordinary sources offline (packaging-only; prior model/check separate)
         run: |
           set -euo pipefail
           root="$PWD"
@@ -79,8 +67,8 @@ jobs:
             echo "Verified isolated build/install/QA namespace: loopback only, no routes"
             shift
             user="$1"; shift
-            exec runuser -u "$user" -- env PATH="$1" HOME="$2" R_LIBS_USER="$3" LANG=C.UTF-8 TZ=UTC _R_CHECK_CRAN_INCOMING_REMOTE_=false _R_CHECK_FORCE_SUGGESTS_=true _R_CHECK_SYSTEM_CLOCK_=false FHIRSTACK_RELEASE_MODEL_R4="$5/R4" FHIRSTACK_RELEASE_MODEL_R5="$5/R5" bash "$4/tools/no_views_closure.sh" "$4"
-          ' _ "$host" "$USER" "$PATH" "$HOME" "${R_LIBS_USER:-}" "$root" "$RUNNER_TEMP/closure-models"
+            exec runuser -u "$user" -- env PATH="$1" HOME="$2" R_LIBS_USER="$3" LANG=C.UTF-8 TZ=UTC _R_CHECK_CRAN_INCOMING_REMOTE_=false _R_CHECK_FORCE_SUGGESTS_=true _R_CHECK_SYSTEM_CLOCK_=false bash "$4/tools/no_views_packaging.sh" "$4"
+          ' _ "$host" "$USER" "$PATH" "$HOME" "${R_LIBS_USER:-}" "$root"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: five-independent-sources-excluding-fhirviews-not-submitted
