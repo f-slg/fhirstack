@@ -4,7 +4,7 @@
 
 [English](README.md) · [Hoja de ruta](ROADMAP.md) · [Evidencia técnica consolidada](https://github.com/f-slg/fhirstack/blob/6670ae4179384eff0bbe6337d870f795520a068f/FAMILY-RELEASE-EVIDENCE.md) · [MIT](LICENSE.md)
 
-> **Repositorio de desarrollo, no enviado a CRAN.** La rama principal conserva 0.0.0.9000. La versión propuesta **0.1.0** se ha probado por separado en el [commit exacto ff680e2](https://github.com/f-slg/fhirstack/tree/ff680e2f21cb4a786686018bcb8afc6644953da2). No es un servidor FHIR, una plataforma clínica certificada ni un instalador automático. La documentación no cambia el código o las versiones ni promueve ramas.
+> **Repositorio de desarrollo, no enviado a CRAN.** La rama principal conserva 0.0.0.9000. La versión propuesta **0.1.0** se ha probado por separado en el [commit exacto ff680e2](https://github.com/f-slg/fhirstack/tree/ff680e2f21cb4a786686018bcb8afc6644953da2). No es un servidor FHIR®, una plataforma clínica certificada ni un instalador automático. La documentación no cambia el código o las versiones ni promueve ramas.
 
 ## Arquitectura modular
 
@@ -113,4 +113,4 @@ Requiere gobierno de datos, autorización, evaluación de seguridad y privacidad
 
 La secuencia propuesta, después de aprobación explícita, es fhirviews corrección 0.6.0 → fhircore → fhirbuild → fhiretl → fhirstack. La fecha de revisión del 7 de enero no autoriza envío. Fecha límite previamente reportada para corrección fhirviews: 14 de enero de 2027. **No se ha enviado ningún paquete a CRAN.** Las comprobaciones locales, la reproducción Ubuntu clang/libc++ y manuales previos no prueban revisión remota/aceptación o Fedora oficial; los manuales ETL/stack previos anteceden los últimos cambios correctivos. Revisar derechos de redistribución, permiso de nombre/marca HL7/FHIR y versiones publicadas antes de cualquier envío. [Evidencia consolidada y requisitos pendientes](https://github.com/f-slg/fhirstack/blob/6670ae4179384eff0bbe6337d870f795520a068f/FAMILY-RELEASE-EVIDENCE.md).
 
-Licencia MIT del código original. HL7 y FHIR son marcas registradas de Health Level Seven International. Trabajo independiente, sin aval oficial HL7, OHDSI o institucional. Ronald Fabricio Salas Guerrero · [ORCID](https://orcid.org/0000-0001-5077-1522).
+Licencia MIT del código original. HL7® y FHIR® son marcas registradas de Health Level Seven International. Trabajo independiente, sin aval oficial HL7, OHDSI o institucional. Ronald Fabricio Salas Guerrero · [ORCID](https://orcid.org/0000-0001-5077-1522).

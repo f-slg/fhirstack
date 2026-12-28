@@ -4,7 +4,7 @@
 
 [Español](README.es.md) · [Roadmap](ROADMAP.md) · [Consolidated technical evidence](https://github.com/f-slg/fhirstack/blob/6670ae4179384eff0bbe6337d870f795520a068f/FAMILY-RELEASE-EVIDENCE.md) · [MIT](LICENSE.md)
 
-> **Development repository — not submitted to CRAN, not a FHIR server, and not a certified clinical platform.** The default branch still contains the original 0.0.0.9000 implementation. The separately tested proposed ordinary release is **0.1.0 at [ff680e2](https://github.com/f-slg/fhirstack/tree/ff680e2f21cb4a786686018bcb8afc6644953da2)**. The documentation identifies which exact code and environment were tested; it does not silently promote branches or change runtime behavior.
+> **Development repository — not submitted to CRAN, not a FHIR® server, and not a certified clinical platform.** The default branch still contains the original 0.0.0.9000 implementation. The separately tested proposed ordinary release is **0.1.0 at [ff680e2](https://github.com/f-slg/fhirstack/tree/ff680e2f21cb4a786686018bcb8afc6644953da2)**. The documentation identifies which exact code and environment were tested; it does not silently promote branches or change runtime behavior.
 
 ## Architecture: six independent R projects
 
@@ -184,4 +184,4 @@ One measured sample per size, not deployment throughput or clinical document per
 - Release in dependency order after owner approval: distinct fhirviews corrective 0.6.0 → fhircore → fhirbuild → fhiretl → fhirstack. The reported corrective deadline was 2027-01-14; review on January 7 does not itself authorize transmission. **No CRAN submission yet.** Local tests and Ubuntu clang/libc++ reproduction do not prove CRAN acceptance or an official Fedora check; prior manual evidence predates subsequent ETL/stack corrective patches.
 - Keep later development features and fhircdm separate; no automatic merge, install, tag, submission or remote writes. See [complete consolidated evidence and remaining gates](https://github.com/f-slg/fhirstack/blob/6670ae4179384eff0bbe6337d870f795520a068f/FAMILY-RELEASE-EVIDENCE.md).
 
-Original package code: MIT. HL7 and FHIR are registered trademarks of Health Level Seven International. Independent work; name authorization and applicable third-party rights remain release prerequisites. Author: Ronald Fabricio Salas Guerrero · [ORCID](https://orcid.org/0000-0001-5077-1522).
+Original package code: MIT. HL7® and FHIR® are registered trademarks of Health Level Seven International. Independent work; name authorization and applicable third-party rights remain release prerequisites. Author: Ronald Fabricio Salas Guerrero · [ORCID](https://orcid.org/0000-0001-5077-1522).
