@@ -1,4 +1,4 @@
-# fhirstack
+# fhirstack <img src="man/figures/logo.png" align="right" height="120" alt="fhirstack hexagonal logo" />
 
 **One reproducible integration and evidence contract for an R-first health interoperability ecosystem.**
 

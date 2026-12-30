@@ -1,4 +1,4 @@
-# fhirstack (español)
+# fhirstack (español) <img src="man/figures/logo.png" align="right" height="120" alt="Logotipo hexagonal de fhirstack" />
 
 **Contrato reproducible de integración y evidencia para interoperabilidad sanitaria en R.**
 
