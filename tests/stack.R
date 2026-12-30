@@ -54,3 +54,8 @@ if (identical(Sys.getenv("FHIRSTACK_RUN_INTEGRATION"), "true")) {
             result$repeated == "unchanged", nrow(result$rows) == 2L,
             !result$remote_writes)
 }
+
+# Installed metadata must give plain, unnamed text.
+stopifnot(all(vapply(fhirstack:::.stack_metadata("stats", NULL)[c("package", "version")],
+                     function(x) is.null(names(x)), logical(1))),
+          !identical(fhirstack:::.stack_metadata("stats", NULL)$version, NA_character_))

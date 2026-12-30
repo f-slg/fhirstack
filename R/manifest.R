@@ -28,7 +28,7 @@ stack_manifest <- function() {
   }
   field <- function(name) {
     if (!name %in% colnames(metadata)) return(NA_character_)
-    val <- metadata[1L, name]
+    val <- unname(metadata[1L, name])
     if (is.na(val) || !nzchar(trimws(val))) NA_character_ else trimws(val)
   }
   list(package = field("Package"), version = field("Version"),
