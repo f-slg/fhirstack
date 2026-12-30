@@ -108,7 +108,7 @@ stack_install_plan(commands = TRUE)
 stack_demo()                        # plan only
 ```
 
-Initial manifest pins fhirviews 0.5.1, fhirbuild `e844fce036fe97e4e27c83409303726e1787db97`, fhiretl `1b133866718fd2360b0523b0f95a341c8f176661` and optional core metadata `566d1e37f53fc86b8ea52c3c55ab63e4edc7099d`. The [corrected institutional baseline PR #1](https://github.com/f-slg/fhirstack/pull/1) used a different exact stack SHA and later verified the two-row demonstration with those pins. Do not infer that a fix tested on a branch is present on main.
+Initial manifest pins fhirviews 0.5.1, fhirbuild `657911b33bbf1e2e15e722adbc7ed8d94d108251`, fhiretl `89a2773862abe80ad64e48abf05d00cea74aed65` and optional core metadata `566d1e37f53fc86b8ea52c3c55ab63e4edc7099d`. The [corrected institutional baseline PR #1](https://github.com/f-slg/fhirstack/pull/1) used a different exact stack SHA and later verified the two-row demonstration with those pins. Do not infer that a fix tested on a branch is present on main.
 
 ## Current development integration: six packages, exact candidate pins
 

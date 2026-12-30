@@ -7,8 +7,8 @@ stack_manifest <- function() {
     source = c("cran", "github", "github", "github"),
     version = c("0.5.1", "0.1.0.9000", "0.0.0.9000", "0.0.0.9000"),
     sha = c(NA_character_,
-            "e844fce036fe97e4e27c83409303726e1787db97",
-            "1b133866718fd2360b0523b0f95a341c8f176661",
+            "657911b33bbf1e2e15e722adbc7ed8d94d108251",
+            "89a2773862abe80ad64e48abf05d00cea74aed65",
             "566d1e37f53fc86b8ea52c3c55ab63e4edc7099d"),
     repository = paste0("https://github.com/f-slg/",
                         c("fhirviews", "fhirbuild", "fhiretl", "fhircore")),
@@ -28,7 +28,7 @@ stack_manifest <- function() {
   }
   field <- function(name) {
     if (!name %in% colnames(metadata)) return(NA_character_)
-    val <- metadata[1L, name]
+    val <- unname(metadata[1L, name])
     if (is.na(val) || !nzchar(trimws(val))) NA_character_ else trimws(val)
   }
   list(package = field("Package"), version = field("Version"),
