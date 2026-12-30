@@ -11,7 +11,8 @@ stack_demo <- function(run = FALSE) {
                            "Project a ViewDefinition into in-memory SQLite",
                            "Verify committed snapshot and idempotent repeat"),
                 remote_writes = FALSE,
-                prerequisites = c("Pinned fhirviews, fhirbuild and fhiretl",
+                prerequisites = c("fhirviews, pinned or newer",
+                                  "Pinned fhirbuild and fhiretl",
                                   "DBI", "RSQLite")))
   }
   stack_check(strict = TRUE)

@@ -2,7 +2,7 @@
 
 ## Current development baseline
 
-- Pinned R4 profile covering fhirviews 0.5.1 and the initial public commits
+- R4 profile covering fhirviews 0.5.1 or newer and pinned public commits
   of fhirbuild and fhiretl.
 - Manifest, version/commit diagnostics and a non-executing installation plan.
 - Opt-in synthetic offline integration gate. Deployment, clinical validation

@@ -21,11 +21,9 @@ jobs:
           GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
         run: |
           install.packages(c("remotes", "DBI", "RSQLite"))
-          remotes::install_version("fhirviews", version = "0.5.1", upgrade = "never")
-          remotes::install_github("f-slg/fhirbuild@657911b33bbf1e2e15e722adbc7ed8d94d108251", upgrade = "never")
-          remotes::install_github("f-slg/fhiretl@89a2773862abe80ad64e48abf05d00cea74aed65", upgrade = "never")
-          remotes::install_github("f-slg/fhircore@566d1e37f53fc86b8ea52c3c55ab63e4edc7099d", upgrade = "never")
           stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", ".")) == 0L)
+          plan <- fhirstack::stack_install_plan(commands = TRUE)
+          for (command in plan$command) eval(parse(text = command))
       - name: Run synthetic offline integration
         shell: Rscript {0}
         run: |

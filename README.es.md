@@ -16,6 +16,7 @@
 | [fhiretl](https://github.com/f-slg/fhiretl) | Extracción acotada, ETL, analítica transaccional, checkpoint y repetición idempotente; SQLite destino verificado |
 | **fhirstack** | Manifiestos, diagnóstico, planes de instalación explícitos e integración sintética reproducible; sin instalaciones implícitas |
 | [fhircdm](https://github.com/f-slg/fhircdm) | Proyecto independiente experimental orientado a CDM; OMOP CDM 5.4 de tres tablas en main y seis en candidato; PCORnet DEMOGRAPHIC separado en desarrollo, sin vocabulario real ni CDM completo; no incluido en el conjunto de cinco fuentes |
+| [fhirsafe](https://github.com/f-slg/fhirsafe) | Seudonimización y riesgo de reidentificación antes del uso secundario; el resultado no está certificado como anónimo |
 
 Flujo local: fuente sintética → fhirbuild → FHIR NDJSON/grafo → fhiretl/fhirviews → tabla analítica. fhircore aporta contratos de modelo e identidad; fhirstack coordina y documenta la evidencia. HAPI, el validador oficial HL7 y [Helios FHIR Server](https://github.com/HeliosSoftware/hfs)/[Integration Engine](https://github.com/HeliosSoftware/hie) son capas externas complementarias. No afirmamos superioridad, certificación ni integración de producción. Los adaptadores OMOP y PCORnet son otros flujos independientes y optativos.
 
@@ -59,11 +60,11 @@ stack_install_plan(commands = TRUE) # texto, no ejecución
 stack_demo()                         # sólo plan
 ```
 
-Perfil inicial utiliza fhirviews 0.5.1 y commits públicos fijados de fhirbuild/fhiretl, y pin de metadatos fhircore. La [PR #1 corregida](https://github.com/f-slg/fhirstack/pull/1) contiene pruebas adicionales de ese perfil, no necesariamente en main. El [README inglés](README.md#original-default-branch-metadata-diagnostics) conserva los pins originales. No instalar automáticamente, no sustituir silenciosamente versiones.
+El manifiesto de esta rama fija un commit por cada paquete de GitHub; `stack_manifest()` los muestra. fhirbuild y fhiretl son obligatorios; fhircore, fhirsafe y fhircdm son opcionales. fhirviews 0.5.1 es la versión más antigua probada: una posterior se acepta y se informa como `newer_version`, no como exacta. La [PR #1 corregida](https://github.com/f-slg/fhirstack/pull/1) contiene pruebas adicionales de ese perfil, no necesariamente en main. El [README inglés](README.md#original-default-branch-metadata-diagnostics) conserva los pins originales. No instalar automáticamente, no sustituir silenciosamente versiones.
 
 ## Integración de desarrollo actual: seis paquetes con commits exactos
 
-El antiguo proyecto experimental `fhiromopflow` se denomina ahora **fhircdm**. Se mantienen seis paquetes independientes en R, no siete. Las pruebas históricas conservan su identidad original. Su rama principal mantiene el adaptador original de tres tablas; OMOP de seis tablas y PCORnet son candidatos de desarrollo separados de las cinco fuentes congeladas.
+El antiguo proyecto experimental `fhiromopflow` se denomina ahora **fhircdm**. Esta sección cubre los seis paquetes probados entonces, sin fhirsafe. Las pruebas históricas conservan su identidad original. Su rama principal mantiene el adaptador original de tres tablas; OMOP de seis tablas y PCORnet son candidatos de desarrollo separados de las cinco fuentes congeladas.
 
 [CI 52031657764](https://github.com/f-slg/fhirstack/actions/runs/52031657764) verificó ambas instalaciones independientes. [Informe observado](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md) · [Script R exacto](https://github.com/f-slg/fhirstack/blob/061493db0429ab00076b69b75eee38eb88f013ae/benchmarks/six-project-fhircdm-consolidation.R) · [Matriz de capacidades](https://github.com/f-slg/fhiretl/blob/acf89d0b50701b246f55e9006196b5647bbcca2d/docs/SIX-PACKAGE-CAPABILITY-MATRIX.md). Instalación de desarrollo explícita en biblioteca aislada y sólo con pins revisados; sin instalaciones implícitas ni actualización automática.
 
