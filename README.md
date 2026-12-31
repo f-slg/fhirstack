@@ -6,7 +6,57 @@
 
 > **Development repository — not submitted to CRAN, not a FHIR® server, and not a certified clinical platform.** The default branch still contains the original 0.0.0.9000 implementation. The separately tested proposed ordinary release is **0.1.0 at [ff680e2](https://github.com/f-slg/fhirstack/tree/ff680e2f21cb4a786686018bcb8afc6644953da2)**. The documentation identifies which exact code and environment were tested; it does not silently promote branches or change runtime behavior.
 
-## Architecture: six independent R projects
+## Check all seven installed packages
+
+This branch can exercise the packages in your current R library. First review the plan,
+then run the example using fictional records and an in-memory SQLite database.
+
+```r
+library(fhirstack)
+stack_verify_local()
+result <- stack_verify_local(run = TRUE)
+result$cdm_rows
+result$sqlite
+result$metadata$status[, c("package", "installed_version", "status")]
+```
+
+The example builds one Patient, one Encounter and one Observation with three references.
+It checks the keys in three OMOP table previews and compares the pseudonyms with
+`safe_id()`. Repeating a SQLite load must preserve both the row and the checkpoint.
+A temporary trigger then blocks the checkpoint write for a change from 12 to 13.
+The test checks that 12 survives the rollback, retries successfully, and verifies
+that a malformed fourth line leaves 13 intact. Install the six companions listed
+below, `fhirstack`, `DBI` and `RSQLite` first. The test runs offline.
+
+`verified_local` covers those operations. A local source build can still report
+`unverified_commit` if GitHub metadata is missing. Use `stack_check()$baseline_exact`
+and `stack_check()$full_stack_exact` to compare recorded versions and commits with
+the manifest. The original `stack_demo()` continues to enforce baseline readiness.
+
+### Reproduce the development checks
+
+`stack_install_plan(commands = TRUE)` lists the five GitHub commits reviewed
+with this branch and the oldest tested version of fhirviews (0.5.1). It prints
+commands for review. For strict JSON, server-aware keys and the wider R4
+catalog, the tested development source is [fhirviews `2772092f`](https://github.com/f-slg/fhirviews/tree/2772092fa8e075ea5b456e88db337bd081710aec).
+Several development commits report the same package version. Check the
+commit before comparing results.
+
+With that version and the five companion commits installed, run the optional
+`data-raw/verify-r4-snapshots.R` from this repository. Supply the example file
+from the same fhirviews checkout.
+
+```sh
+Rscript --vanilla data-raw/verify-r4-snapshots.R ../fhirviews/tests/testthat/ejemplos-r4.ndjson.gz
+```
+
+The script rebuilds 139 normalized examples, adds eight synthetic resources
+and checks 147 rows across 143 SQLite tables. Each table has its own
+transaction and a second load must preserve both rows and checkpoint.
+The test checks identity and version projection. It does not establish
+clinical validity or cross-table atomicity.
+
+## Architecture: seven independent R projects
 
 | Project | Responsibility | Boundary |
 |---|---|---|
@@ -16,6 +66,7 @@
 | [fhiretl](https://github.com/f-slg/fhiretl) | Transactional local analytics, source contracts, checkpoints, replay and bounded extraction previews | SQLite destination demonstrated; other database routes are separately qualified as source previews |
 | **fhirstack** | Local compatibility manifests, diagnostics, explicit installation plans, tiny synthetic integration and versioned evidence | No implicit installs, mandatory GitHub imports, service or production certification |
 | [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 (three table shapes on main; six-table development preview) and separate PCORnet DEMOGRAPHIC candidate | Separate experimental project, no real terminology or complete CDM; **not** part of the five frozen archives |
+| [fhirsafe](https://github.com/f-slg/fhirsafe) | Pseudonymization and re-identification risk before secondary use | Output is not certified as anonymous; not part of the five frozen archives |
 
 ```mermaid
 flowchart LR
@@ -108,11 +159,11 @@ stack_install_plan(commands = TRUE)
 stack_demo()                        # plan only
 ```
 
-Initial manifest pins fhirviews 0.5.1, fhirbuild `657911b33bbf1e2e15e722adbc7ed8d94d108251`, fhiretl `89a2773862abe80ad64e48abf05d00cea74aed65` and optional core metadata `566d1e37f53fc86b8ea52c3c55ab63e4edc7099d`. The [corrected institutional baseline PR #1](https://github.com/f-slg/fhirstack/pull/1) used a different exact stack SHA and later verified the two-row demonstration with those pins. Do not infer that a fix tested on a branch is present on main.
+The manifest on this branch pins one commit for each GitHub package; `stack_manifest()` shows them. fhirbuild and fhiretl are required; fhircore, fhirsafe and fhircdm are optional. fhirviews 0.5.1 is the oldest tested version: a later one is accepted and reported as `newer_version`, not as exact. The [corrected institutional baseline PR #1](https://github.com/f-slg/fhirstack/pull/1) used a different exact stack SHA and later verified the two-row demonstration with those pins. Do not infer that a fix tested on a branch is present on main.
 
 ## Current development integration: six packages, exact candidate pins
 
-The former experimental `fhiromopflow` project is now named **fhircdm**. The ecosystem remains six independent R packages, not seven; the older evidence retains its original source/namespace attribution. The canonical package's default branch still exposes the original three-table preview. Six-table OMOP and PCORnet are independently tested development candidates, not additions to the frozen ordinary release family.
+The former experimental `fhiromopflow` project is now named **fhircdm**. This section covers the six packages tested at that time, without fhirsafe; the older evidence retains its original source/namespace attribution. The canonical package's default branch still exposes the original three-table preview. Six-table OMOP and PCORnet are independently tested development candidates, not additions to the frozen ordinary release family.
 
 Both independent local candidate lanes passed [CI 52031657764](https://github.com/f-slg/fhirstack/actions/runs/52031657764). See the [observed six-project report](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md), [exact R test entrypoint](https://github.com/f-slg/fhirstack/blob/061493db0429ab00076b69b75eee38eb88f013ae/benchmarks/six-project-fhircdm-consolidation.R) and [cross-package capability matrix](https://github.com/f-slg/fhiretl/blob/acf89d0b50701b246f55e9006196b5647bbcca2d/docs/SIX-PACKAGE-CAPABILITY-MATRIX.md). Install pins only for deliberate experimental reconstruction in a dedicated R library, never on package load or as an automatic dependency update.
 

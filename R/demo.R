@@ -1,3 +1,27 @@
+.stack_require_local <- function(packages) {
+  # Use the same library order as stack_status(), including in a session
+  # that already loaded a different copy of one of the packages.
+  visible <- function(p) find.package(p, lib.loc = .libPaths(), quiet = TRUE)
+  paths <- lapply(packages, visible)
+  if (any(!lengths(paths))) {
+    stop("Missing local packages: ", paste(packages[!lengths(paths)], collapse = ", "),
+         call. = FALSE)
+  }
+  for (i in seq_along(packages)) {
+    p <- packages[[i]]
+    if (p %in% loadedNamespaces()) {
+      loaded <- getNamespaceInfo(asNamespace(p), "path")
+      if (!identical(normalizePath(loaded), normalizePath(paths[[i]]))) {
+        stop("Restart R with the selected library before running the example.", call. = FALSE)
+      }
+    }
+  }
+  missing <- packages[!vapply(packages, requireNamespace, logical(1L), quietly = TRUE)]
+  if (length(missing)) {
+    stop("Cannot load local packages: ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+}
+
 # Explicit opt-in; default only returns the plan.
 stack_demo <- function(run = FALSE) {
   if (!is.logical(run) || length(run) != 1L || is.na(run)) {
@@ -11,25 +35,13 @@ stack_demo <- function(run = FALSE) {
                            "Project a ViewDefinition into in-memory SQLite",
                            "Verify committed snapshot and idempotent repeat"),
                 remote_writes = FALSE,
-                prerequisites = c("Pinned fhirviews, fhirbuild and fhiretl",
+                prerequisites = c("fhirviews, pinned or newer",
+                                  "Pinned fhirbuild and fhiretl",
                                   "DBI", "RSQLite")))
   }
   stack_check(strict = TRUE)
   required <- stack_manifest()$package[stack_manifest()$required]
-  for (package in intersect(required, loadedNamespaces())) {
-    loaded <- getNamespaceInfo(asNamespace(package), "path")
-    visible <- find.package(package, lib.loc = .libPaths())
-    if (!identical(normalizePath(loaded), normalizePath(visible))) {
-      stop("Restart R with the pinned library before running the demo.", call. = FALSE)
-    }
-  }
-  missing <- c("DBI", "RSQLite")[!vapply(c("DBI", "RSQLite"),
-                                       requireNamespace, logical(1L),
-                                       quietly = TRUE)]
-  if (length(missing)) {
-    stop(paste("Optional packages required for the demo:",
-               paste(missing, collapse = ", ")), call. = FALSE)
-  }
+  .stack_require_local(c(required, "DBI", "RSQLite"))
   build_mapping <- getExportedValue("fhirbuild", "build_mapping")
   build_source <- getExportedValue("fhirbuild", "build_source")
   build_graph <- getExportedValue("fhirbuild", "build_graph")
