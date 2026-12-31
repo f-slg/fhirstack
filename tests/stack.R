@@ -6,9 +6,9 @@ stopifnot(identical(m$package, c("fhirviews", "fhirbuild", "fhiretl", "fhircore"
           identical(m$required, rep(c(TRUE, FALSE), each = 3L)))
 meta <- list(
   fhirviews = list(package = "fhirviews", version = "0.5.1"),
-  fhirbuild = list(package = "fhirbuild", version = "0.1.0.9000",
+  fhirbuild = list(package = "fhirbuild", version = "0.2.0",
                    owner = "f-slg", repo = "fhirbuild", sha = m$sha[2L]),
-  fhiretl = list(package = "fhiretl", version = "0.0.0.9000",
+  fhiretl = list(package = "fhiretl", version = "0.2.0",
                  owner = "f-slg", repo = "fhiretl", sha = m$sha[3L]))
 s <- fhirstack:::.stack_assess(m, meta)
 stopifnot(identical(s$status,
@@ -83,6 +83,11 @@ if (identical(Sys.getenv("FHIRSTACK_RUN_INTEGRATION"), "true")) {
             !result$remote_writes)
 }
 
+# The parser must also read a real installed package.
+self <- fhirstack:::.stack_metadata("fhirstack", .libPaths())
+stopifnot(identical(self$package, "fhirstack"),
+          identical(self$version, as.character(utils::packageVersion("fhirstack"))))
+
 # Installed metadata must give plain, unnamed text.
 stopifnot(all(vapply(fhirstack:::.stack_metadata("stats", NULL)[c("package", "version")],
                      function(x) is.null(names(x)), logical(1))),
@@ -131,6 +136,8 @@ local({
                       path = c("subject.reference", "subject.reference", "encounter.reference"),
                       target = keys[c(1, 1, 2)], resolution = "local")
   check_links(links[3:1, ], keys)
+  check_links(cbind(level = "resource", links, resolved_key = links$target), keys)
+  for (column in names(links)) fails(check_links(links[setdiff(names(links), column)], keys))
   fails(check_links(links[c(1, 1, 1), ], keys))
   for (column in names(links)) {
     wrong <- links

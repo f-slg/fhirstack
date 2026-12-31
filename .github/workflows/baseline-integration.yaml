@@ -32,3 +32,6 @@ jobs:
           result <- stack_demo(run = TRUE)
           stopifnot(result$status == "verified_synthetic")
           print(result$rows)
+          full <- stack_verify_local(run = TRUE)
+          stopifnot(full$status == "verified_local", full$metadata$full_stack_exact)
+          str(full$sqlite)
