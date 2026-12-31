@@ -129,7 +129,7 @@ writeLines(plan$command)
 #> remotes::install_github("f-slg/fhirbuild@688adcf3f4b74baa3fc916af83cb3159dd541e90", upgrade = "never")
 #> remotes::install_github("f-slg/fhiretl@499b11e233c09a21c13efea2b0cfe63a7caff3c9", upgrade = "never")
 #> remotes::install_github("f-slg/fhircore@c3bb58d919b33a1e81cce231716aa91d72364b65", upgrade = "never")
-#> remotes::install_github("f-slg/fhirsafe@4be6c083b078629d7af7fabc54b183741c96a78d", upgrade = "never")
+#> remotes::install_github("f-slg/fhirsafe@3b96ffb74c72e06a7007a0094244c9ce28fc7817", upgrade = "never")
 #> remotes::install_github("f-slg/fhircdm@5f1212e9e067aae4b076e709cfcd60110ee93aad", upgrade = "never")
 ```
 
@@ -139,7 +139,7 @@ writeLines(plan$command)
 | fhirbuild | 0.1.0.9000 | [`688adcf3f4b74baa3fc916af83cb3159dd541e90`](https://github.com/f-slg/fhirbuild/tree/688adcf3f4b74baa3fc916af83cb3159dd541e90) |
 | fhiretl | 0.0.0.9000 | [`499b11e233c09a21c13efea2b0cfe63a7caff3c9`](https://github.com/f-slg/fhiretl/tree/499b11e233c09a21c13efea2b0cfe63a7caff3c9) |
 | fhircore | 0.0.0.9000 | [`c3bb58d919b33a1e81cce231716aa91d72364b65`](https://github.com/f-slg/fhircore/tree/c3bb58d919b33a1e81cce231716aa91d72364b65) |
-| fhirsafe | 0.1.0.9000 | [`4be6c083b078629d7af7fabc54b183741c96a78d`](https://github.com/f-slg/fhirsafe/tree/4be6c083b078629d7af7fabc54b183741c96a78d) |
+| fhirsafe | 0.1.0.9000 | [`3b96ffb74c72e06a7007a0094244c9ce28fc7817`](https://github.com/f-slg/fhirsafe/tree/3b96ffb74c72e06a7007a0094244c9ce28fc7817) |
 | fhircdm | 0.0.1.9000 | [`5f1212e9e067aae4b076e709cfcd60110ee93aad`](https://github.com/f-slg/fhircdm/tree/5f1212e9e067aae4b076e709cfcd60110ee93aad) |
 
 ### Paso 4. Instala los seis
@@ -566,7 +566,7 @@ cat(readLines(archivo), sep = "\n")
 #> "fhirbuild","0.1.0.9000","688adcf3f4b74baa3fc916af83cb3159dd541e90","exact_commit"
 #> "fhiretl","0.0.0.9000","499b11e233c09a21c13efea2b0cfe63a7caff3c9","exact_commit"
 #> "fhircore","0.0.0.9000","c3bb58d919b33a1e81cce231716aa91d72364b65","exact_commit"
-#> "fhirsafe","0.1.0.9000","4be6c083b078629d7af7fabc54b183741c96a78d","exact_commit"
+#> "fhirsafe","0.1.0.9000","3b96ffb74c72e06a7007a0094244c9ce28fc7817","exact_commit"
 #> "fhircdm","0.0.1.9000","5f1212e9e067aae4b076e709cfcd60110ee93aad","exact_commit"
 unlink(archivo)
 ```
