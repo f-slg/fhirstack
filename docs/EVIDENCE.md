@@ -5,6 +5,17 @@
 This document has two parts. The first one records the checks made while writing the current README.
 The second keeps, in full, the technical text that the README had until commit `c203025`.
 
+## Checks of version 0.1.0
+
+Made on 31 December 2026 on one computer (Ubuntu Linux, R 4.5.2). The table after this one belongs to 0.0.0.9000.
+
+| Check | Result |
+|---|---|
+| The six companions installed with `stack_install_plan()` in a new library | `full_stack_exact` is `TRUE` |
+| `stack_demo(run = TRUE)` and `stack_verify_local(run = TRUE)` with that library | `verified_synthetic` and `verified_local` |
+| `data-raw/verify-r4-snapshots.R` with fhirviews `3a61359b` | 147 rows, 143 tables, all replays unchanged |
+| `R CMD check --as-cran` | 1 NOTE: new submission |
+
 ## Checks of 31 December 2026
 
 They were made on one computer: Ubuntu Linux with R 4.5.2. They do not replace checks on Windows or macOS.

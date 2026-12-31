@@ -4,7 +4,7 @@
 
 [English](README.md) · [Seguridad](SECURITY.md) · [Novedades](NEWS.md) · [Hoja de ruta](ROADMAP.md) · [Evidencia técnica](docs/EVIDENCIA.md) · [Licencia MIT](LICENSE.md)
 
-> **Versión de desarrollo 0.0.0.9000; no está en CRAN.** Usa solo datos
+> **Versión 0.1.0, en preparación; no está en CRAN.** Usa solo datos
 > ficticios. No es un servidor FHIR®, ni un validador clínico, ni un instalador
 > automático: te muestra los comandos de instalación y tú decides si los ejecutas.
 
@@ -112,7 +112,7 @@ de cargar los paquetes.
 ### Paso 2. Instala fhirstack en su revisión exacta
 
 ```r
-remotes::install_github("f-slg/fhirstack@fb5754978fd5cc45a8a9414fb21068506e778566",
+remotes::install_github("f-slg/fhirstack@43d460a54ca158e1a05d6ef4ddcdbddcfb90cc29",
                         upgrade = "never")
 ```
 
@@ -126,21 +126,21 @@ library(fhirstack)
 plan <- stack_install_plan(commands = TRUE)
 writeLines(plan$command)
 #> remotes::install_version("fhirviews", version = "0.5.1", upgrade = "never")
-#> remotes::install_github("f-slg/fhirbuild@688adcf3f4b74baa3fc916af83cb3159dd541e90", upgrade = "never")
-#> remotes::install_github("f-slg/fhiretl@499b11e233c09a21c13efea2b0cfe63a7caff3c9", upgrade = "never")
-#> remotes::install_github("f-slg/fhircore@c3bb58d919b33a1e81cce231716aa91d72364b65", upgrade = "never")
-#> remotes::install_github("f-slg/fhirsafe@3b96ffb74c72e06a7007a0094244c9ce28fc7817", upgrade = "never")
-#> remotes::install_github("f-slg/fhircdm@5f1212e9e067aae4b076e709cfcd60110ee93aad", upgrade = "never")
+#> remotes::install_github("f-slg/fhirbuild@677a599cc194d79d0fc883239369af1e5af9817f", upgrade = "never")
+#> remotes::install_github("f-slg/fhiretl@090e570ed6b2907890049d55ca5ad9241077ce0c", upgrade = "never")
+#> remotes::install_github("f-slg/fhircore@0fc87bce11a6898dc70804e25ff5e39578c0e9cd", upgrade = "never")
+#> remotes::install_github("f-slg/fhirsafe@02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120", upgrade = "never")
+#> remotes::install_github("f-slg/fhircdm@ea21a2863db264400bed759661e2879efb0ab4e5", upgrade = "never")
 ```
 
 | Paquete | Versión | Commit fijado |
 |---|---|---|
 | fhirviews | 0.5.1 (CRAN) | No tiene: es la versión más antigua probada |
-| fhirbuild | 0.1.0.9000 | [`688adcf3f4b74baa3fc916af83cb3159dd541e90`](https://github.com/f-slg/fhirbuild/tree/688adcf3f4b74baa3fc916af83cb3159dd541e90) |
-| fhiretl | 0.0.0.9000 | [`499b11e233c09a21c13efea2b0cfe63a7caff3c9`](https://github.com/f-slg/fhiretl/tree/499b11e233c09a21c13efea2b0cfe63a7caff3c9) |
-| fhircore | 0.0.0.9000 | [`c3bb58d919b33a1e81cce231716aa91d72364b65`](https://github.com/f-slg/fhircore/tree/c3bb58d919b33a1e81cce231716aa91d72364b65) |
-| fhirsafe | 0.1.0.9000 | [`3b96ffb74c72e06a7007a0094244c9ce28fc7817`](https://github.com/f-slg/fhirsafe/tree/3b96ffb74c72e06a7007a0094244c9ce28fc7817) |
-| fhircdm | 0.0.1.9000 | [`5f1212e9e067aae4b076e709cfcd60110ee93aad`](https://github.com/f-slg/fhircdm/tree/5f1212e9e067aae4b076e709cfcd60110ee93aad) |
+| fhirbuild | 0.2.0 | [`677a599cc194d79d0fc883239369af1e5af9817f`](https://github.com/f-slg/fhirbuild/tree/677a599cc194d79d0fc883239369af1e5af9817f) |
+| fhiretl | 0.2.0 | [`090e570ed6b2907890049d55ca5ad9241077ce0c`](https://github.com/f-slg/fhiretl/tree/090e570ed6b2907890049d55ca5ad9241077ce0c) |
+| fhircore | 0.1.0 | [`0fc87bce11a6898dc70804e25ff5e39578c0e9cd`](https://github.com/f-slg/fhircore/tree/0fc87bce11a6898dc70804e25ff5e39578c0e9cd) |
+| fhirsafe | 0.1.0.9000 | [`02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120`](https://github.com/f-slg/fhirsafe/tree/02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120) |
+| fhircdm | 0.0.1.9000 | [`ea21a2863db264400bed759661e2879efb0ab4e5`](https://github.com/f-slg/fhircdm/tree/ea21a2863db264400bed759661e2879efb0ab4e5) |
 
 ### Paso 4. Instala los seis
 
@@ -181,9 +181,9 @@ manifiesto <- stack_manifest()
 manifiesto[, c("package", "version", "required")]
 #>     package    version required
 #> 1 fhirviews      0.5.1     TRUE
-#> 2 fhirbuild 0.1.0.9000     TRUE
-#> 3   fhiretl 0.0.0.9000     TRUE
-#> 4  fhircore 0.0.0.9000    FALSE
+#> 2 fhirbuild      0.2.0     TRUE
+#> 3   fhiretl      0.2.0     TRUE
+#> 4  fhircore      0.1.0    FALSE
 #> 5  fhirsafe 0.1.0.9000    FALSE
 #> 6   fhircdm 0.0.1.9000    FALSE
 ```
@@ -192,9 +192,9 @@ manifiesto[, c("package", "version", "required")]
 stack_status()[, c("package", "installed_version", "status", "ready")]
 #>     package installed_version        status ready
 #> 1 fhirviews             0.5.1 exact_version  TRUE
-#> 2 fhirbuild        0.1.0.9000  exact_commit  TRUE
-#> 3   fhiretl        0.0.0.9000  exact_commit  TRUE
-#> 4  fhircore        0.0.0.9000  exact_commit  TRUE
+#> 2 fhirbuild             0.2.0  exact_commit  TRUE
+#> 3   fhiretl             0.2.0  exact_commit  TRUE
+#> 4  fhircore             0.1.0  exact_commit  TRUE
 #> 5  fhirsafe        0.1.0.9000  exact_commit  TRUE
 #> 6   fhircdm        0.0.1.9000  exact_commit  TRUE
 ```
@@ -237,18 +237,18 @@ poner <- function(paquete, version, commit = NULL) {
 sha <- setNames(manifiesto$sha, manifiesto$package)
 
 poner("fhirviews", "0.6.0")                              # posterior a la probada
-poner("fhirbuild", "0.1.0.9000", sha[["fhirbuild"]])     # exacto
-poner("fhiretl", "0.0.0.9000")                           # instalado desde una carpeta
-poner("fhircore", "0.0.0.9000", strrep("0", 40))         # otro commit
+poner("fhirbuild", "0.2.0", sha[["fhirbuild"]])     # exacto
+poner("fhiretl", "0.2.0")                           # instalado desde una carpeta
+poner("fhircore", "0.1.0", strrep("0", 40))         # otro commit
 poner("fhirsafe", "9.0.0", sha[["fhirsafe"]])            # otra versión
                                                          # fhircdm no está
 prueba <- stack_status(falsa)
 prueba[, c("package", "installed_version", "status", "ready")]
 #>     package installed_version            status ready
 #> 1 fhirviews             0.6.0     newer_version  TRUE
-#> 2 fhirbuild        0.1.0.9000      exact_commit  TRUE
-#> 3   fhiretl        0.0.0.9000 unverified_commit FALSE
-#> 4  fhircore        0.0.0.9000   commit_mismatch FALSE
+#> 2 fhirbuild             0.2.0      exact_commit  TRUE
+#> 3   fhiretl             0.2.0 unverified_commit FALSE
+#> 4  fhircore             0.1.0   commit_mismatch FALSE
 #> 5  fhirsafe             9.0.0  version_mismatch FALSE
 #> 6   fhircdm              <NA>           missing FALSE
 prueba$action[prueba$package == "fhiretl"]
@@ -272,10 +272,10 @@ stack_status(falsa)$status[6]
 | `full_stack_exact` | ¿Los seis son exactamente los del manifiesto? |
 
 ```r
-poner("fhiretl", "0.0.0.9000", sha[["fhiretl"]])         # se corrige fhiretl
+poner("fhiretl", "0.2.0", sha[["fhiretl"]])         # se corrige fhiretl
 r <- stack_check(falsa)
 unlist(r[c("baseline_ready", "full_stack_ready", "baseline_exact", "full_stack_exact")])
-#>   baseline_ready full_stack_ready   baseline_exact full_stack_exact 
+#>   baseline_ready full_stack_ready   baseline_exact full_stack_exact
 #>             TRUE            FALSE            FALSE            FALSE
 unlink(falsa, recursive = TRUE)
 ```
@@ -294,10 +294,10 @@ El diagnóstico lee lo que cada paquete **declara**. No comprueba criptográfica
 
 ```r
 stack_demo()$stages
-#> [1] "Construct two synthetic Patient resources"      
-#> [2] "Check resource identity graph"                  
-#> [3] "Write temporary NDJSON"                         
-#> [4] "Project a ViewDefinition into in-memory SQLite" 
+#> [1] "Construct two synthetic Patient resources"
+#> [2] "Check resource identity graph"
+#> [3] "Write temporary NDJSON"
+#> [4] "Project a ViewDefinition into in-memory SQLite"
 #> [5] "Verify committed snapshot and idempotent repeat"
 ```
 
@@ -308,20 +308,21 @@ demo <- stack_demo(run = TRUE)
 demo[c("status", "first", "repeated", "rows", "remote_writes")]
 #> $status
 #> [1] "verified_synthetic"
-#> 
+#>
 #> $first
 #> [1] "committed"
-#> 
+#>
 #> $repeated
 #> [1] "unchanged"
-#> 
+#>
 #> $rows
 #>              id
 #> 1 stack-demo-p1
 #> 2 stack-demo-p2
-#> 
+#>
 #> $remote_writes
 #> [1] FALSE
+#>
 ```
 
 Qué ocurrió:
@@ -335,18 +336,19 @@ Qué ocurrió:
 demo$checkpoint[c("table", "resources", "rows", "fhirviews_version", "fhiretl_version")]
 #> $table
 #> [1] "patients"
-#> 
+#>
 #> $resources
 #> [1] 2
-#> 
+#>
 #> $rows
 #> [1] 2
-#> 
+#>
 #> $fhirviews_version
 #> [1] "0.5.1"
-#> 
+#>
 #> $fhiretl_version
-#> [1] "0.0.0.9000"
+#> [1] "0.2.0"
+#>
 ```
 
 `checkpoint` es el registro de la carga. Guarda también huellas SHA-256 de los
@@ -359,14 +361,14 @@ Primero, el plan:
 ```r
 plan_local <- stack_verify_local()
 plan_local$prerequisites
-#> [1] "fhirviews" "fhirbuild" "fhiretl"   "fhircore"  "fhirsafe"  "fhircdm"   "DBI"      
-#> [8] "RSQLite"
+#> [1] "fhirviews" "fhirbuild" "fhiretl"   "fhircore"  "fhirsafe"  "fhircdm"
+#> [7] "DBI"       "RSQLite"
 plan_local$stages
-#> [1] "Build a linked synthetic Patient, Encounter and Observation"       
+#> [1] "Build a linked synthetic Patient, Encounter and Observation"
 #> [2] "Compare resource identities and references after NDJSON round-trip"
-#> [3] "Check three related synthetic OMOP table previews"                 
-#> [4] "Pseudonymize resources and check the same links in SQLite"         
-#> [5] "Verify replay and rollback after a checkpoint write failure"       
+#> [3] "Check three related synthetic OMOP table previews"
+#> [4] "Pseudonymize resources and check the same links in SQLite"
+#> [5] "Verify replay and rollback after a checkpoint write failure"
 #> [6] "Retry the changed measurement and reject malformed input"
 ```
 
@@ -381,7 +383,7 @@ resultado$resources
 resultado$references
 #> [1] 3
 resultado$cdm_rows
-#>           PERSON VISIT_OCCURRENCE      MEASUREMENT 
+#>           PERSON VISIT_OCCURRENCE      MEASUREMENT
 #>                1                1                1
 str(resultado$sqlite)
 #> List of 5
@@ -412,9 +414,9 @@ resultado$metadata$full_stack_exact
 resultado$metadata$status[, c("package", "installed_version", "status")]
 #>     package installed_version        status
 #> 1 fhirviews             0.5.1 exact_version
-#> 2 fhirbuild        0.1.0.9000  exact_commit
-#> 3   fhiretl        0.0.0.9000  exact_commit
-#> 4  fhircore        0.0.0.9000  exact_commit
+#> 2 fhirbuild             0.2.0  exact_commit
+#> 3   fhiretl             0.2.0  exact_commit
+#> 4  fhircore             0.1.0  exact_commit
 #> 5  fhirsafe        0.1.0.9000  exact_commit
 #> 6   fhircdm        0.0.1.9000  exact_commit
 ```
@@ -454,8 +456,10 @@ Sin argumentos. Devuelve una tabla de seis filas:
 
 ```r
 manifiesto[manifiesto$package == "fhirbuild", c("role", "source", "sha")]
-#>                               role source                                      sha
-#> 2 Resource construction and graphs github 688adcf3f4b74baa3fc916af83cb3159dd541e90
+#>                               role source
+#> 2 Resource construction and graphs github
+#>                                        sha
+#> 2 677a599cc194d79d0fc883239369af1e5af9817f
 ```
 
 ### stack_status()
@@ -563,11 +567,11 @@ write.csv(stack_status()[, c("package", "installed_version", "installed_sha", "s
 cat(readLines(archivo), sep = "\n")
 #> "package","installed_version","installed_sha","status"
 #> "fhirviews","0.5.1",NA,"exact_version"
-#> "fhirbuild","0.1.0.9000","688adcf3f4b74baa3fc916af83cb3159dd541e90","exact_commit"
-#> "fhiretl","0.0.0.9000","499b11e233c09a21c13efea2b0cfe63a7caff3c9","exact_commit"
-#> "fhircore","0.0.0.9000","c3bb58d919b33a1e81cce231716aa91d72364b65","exact_commit"
-#> "fhirsafe","0.1.0.9000","3b96ffb74c72e06a7007a0094244c9ce28fc7817","exact_commit"
-#> "fhircdm","0.0.1.9000","5f1212e9e067aae4b076e709cfcd60110ee93aad","exact_commit"
+#> "fhirbuild","0.2.0","677a599cc194d79d0fc883239369af1e5af9817f","exact_commit"
+#> "fhiretl","0.2.0","090e570ed6b2907890049d55ca5ad9241077ce0c","exact_commit"
+#> "fhircore","0.1.0","0fc87bce11a6898dc70804e25ff5e39578c0e9cd","exact_commit"
+#> "fhirsafe","0.1.0.9000","02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120","exact_commit"
+#> "fhircdm","0.0.1.9000","ea21a2863db264400bed759661e2879efb0ab4e5","exact_commit"
 unlink(archivo)
 ```
 
@@ -643,10 +647,10 @@ vulnerabilidad, sigue [SECURITY.md](SECURITY.md).
 
 | | |
 |---|---|
-| Versión | 0.0.0.9000, en desarrollo |
+| Versión | 0.1.0, en preparación |
 | CRAN | No está |
 | Perfil | `development-r4-baseline` (FHIR R4) |
-| Fecha de los commits fijados | 30 de diciembre de 2026 |
+| Fecha de los commits fijados | 31 de diciembre de 2026 |
 | Uso con datos reales | No recomendado |
 
 [docs/EVIDENCIA.md](docs/EVIDENCIA.md) conserva las pruebas anteriores: versiones propuestas y
@@ -660,7 +664,7 @@ Clona el repositorio y, desde la carpeta que lo contiene, ejecuta:
 
 ```sh
 R CMD build fhirstack
-R CMD check --no-manual fhirstack_0.0.0.9000.tar.gz
+R CMD check --no-manual fhirstack_0.1.0.tar.gz
 ```
 
 Las pruebas normales no necesitan los otros paquetes. Para incluir las de integración, instala los
@@ -668,7 +672,7 @@ seis y define `FHIRSTACK_RUN_INTEGRATION=true` (usa `stack_demo()`) y `FHIRSTACK
 (usa `stack_verify_local()`).
 
 Hay además una prueba amplia y opcional. Necesita la revisión de desarrollo de
-[fhirviews `016e58e7`](https://github.com/f-slg/fhirviews/tree/016e58e76aefceccc8623648dcc5727f81ed4320),
+[fhirviews `3a61359b`](https://github.com/f-slg/fhirviews/tree/3a61359b9fabc496bf7598023e542409aec85cf7),
 los commits fijados y su archivo de ejemplos. Desde la carpeta de fhirstack:
 
 ```sh
