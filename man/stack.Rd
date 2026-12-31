@@ -41,8 +41,12 @@ package never satisfies its pin.
 describing sources, versions, commit pins and actions. \code{stack_status()}
 returns one row per package with status, installed metadata and action.
 \code{stack_check()} returns baseline and full-stack readiness flags and the
-status table. No returned command is executed.
+status table. The additional \code{baseline_exact} and \code{full_stack_exact}
+flags require the recorded version or commit for every required package or
+every package respectively. A newer fhirviews satisfies readiness only.
+No returned command is executed.
 }
+\seealso{\code{\link{stack_verify_local}}}
 \examples{
 stack_manifest()
 stack_install_plan()

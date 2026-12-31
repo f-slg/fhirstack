@@ -1,5 +1,14 @@
 # fhirstack 0.0.0.9000 (development)
 
+- Pin the five reviewed GitHub companions for the development example.
+  Keep fhirviews 0.5.1 as the oldest tested version. Document the separate
+  development revision and the optional 143-table offline regression.
+- New `stack_verify_local()` exercises all seven installed packages on three
+  linked synthetic resources. It checks OMOP preview keys, pseudonyms and
+  references, SQLite replay, rollback after a failed checkpoint write, and
+  rejection of malformed input. It reports installed metadata separately.
+- `stack_check()` reports `baseline_exact` and `full_stack_exact` in addition
+  to readiness. Out-of-range version components give `invalid_metadata`.
 - Add fhirsafe and fhircdm to the manifest as optional packages, and pin the
   current fhircore.
 - Accept fhirviews versions newer than the tested one. `stack_status()` reports

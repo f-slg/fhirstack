@@ -6,6 +6,56 @@
 
 > **Development repository — not submitted to CRAN, not a FHIR® server, and not a certified clinical platform.** The default branch still contains the original 0.0.0.9000 implementation. The separately tested proposed ordinary release is **0.1.0 at [ff680e2](https://github.com/f-slg/fhirstack/tree/ff680e2f21cb4a786686018bcb8afc6644953da2)**. The documentation identifies which exact code and environment were tested; it does not silently promote branches or change runtime behavior.
 
+## Check all seven installed packages
+
+This branch can exercise the packages in your current R library. First review the plan,
+then run the example using fictional records and an in-memory SQLite database.
+
+```r
+library(fhirstack)
+stack_verify_local()
+result <- stack_verify_local(run = TRUE)
+result$cdm_rows
+result$sqlite
+result$metadata$status[, c("package", "installed_version", "status")]
+```
+
+The example builds one Patient, one Encounter and one Observation with three references.
+It checks the keys in three OMOP table previews and compares the pseudonyms with
+`safe_id()`. Repeating a SQLite load must preserve both the row and the checkpoint.
+A temporary trigger then blocks the checkpoint write for a change from 12 to 13.
+The test checks that 12 survives the rollback, retries successfully, and verifies
+that a malformed fourth line leaves 13 intact. Install the six companions listed
+below, `fhirstack`, `DBI` and `RSQLite` first. The test runs offline.
+
+`verified_local` covers those operations. A local source build can still report
+`unverified_commit` if GitHub metadata is missing. Use `stack_check()$baseline_exact`
+and `stack_check()$full_stack_exact` to compare recorded versions and commits with
+the manifest. The original `stack_demo()` continues to enforce baseline readiness.
+
+### Reproduce the development checks
+
+`stack_install_plan(commands = TRUE)` lists the five GitHub commits reviewed
+with this branch and the oldest tested version of fhirviews (0.5.1). It prints
+commands for review. For strict JSON, server-aware keys and the wider R4
+catalog, the tested development source is [fhirviews `2772092f`](https://github.com/f-slg/fhirviews/tree/2772092fa8e075ea5b456e88db337bd081710aec).
+Several development commits report the same package version. Check the
+commit before comparing results.
+
+With that version and the five companion commits installed, run the optional
+`data-raw/verify-r4-snapshots.R` from this repository. Supply the example file
+from the same fhirviews checkout.
+
+```sh
+Rscript --vanilla data-raw/verify-r4-snapshots.R ../fhirviews/tests/testthat/ejemplos-r4.ndjson.gz
+```
+
+The script rebuilds 139 normalized examples, adds eight synthetic resources
+and checks 147 rows across 143 SQLite tables. Each table has its own
+transaction and a second load must preserve both rows and checkpoint.
+The test checks identity and version projection. It does not establish
+clinical validity or cross-table atomicity.
+
 ## Architecture: seven independent R projects
 
 | Project | Responsibility | Boundary |

@@ -12,11 +12,11 @@ stack_manifest <- function() {
     version = c("0.5.1", "0.1.0.9000", "0.0.0.9000", "0.0.0.9000",
                 "0.1.0.9000", "0.0.1.9000"),
     sha = c(NA_character_,
-            "657911b33bbf1e2e15e722adbc7ed8d94d108251",
-            "89a2773862abe80ad64e48abf05d00cea74aed65",
-            "64e97009887b610c09e648b51e11f87afca84a09",
-            "245aa3904647682b9a429c9e8e2099bef41230d7",
-            "3fb330f2d0a07b33a2bc49912a82c7d98361ebb6"),
+            "688adcf3f4b74baa3fc916af83cb3159dd541e90",
+            "499b11e233c09a21c13efea2b0cfe63a7caff3c9",
+            "c3bb58d919b33a1e81cce231716aa91d72364b65",
+            "4be6c083b078629d7af7fabc54b183741c96a78d",
+            "5f1212e9e067aae4b076e709cfcd60110ee93aad"),
     repository = paste0("https://github.com/f-slg/", package),
     required = c(TRUE, TRUE, TRUE, FALSE, FALSE, FALSE),
     stringsAsFactors = FALSE
@@ -49,6 +49,13 @@ stack_manifest <- function() {
   trimws(val)
 }
 
+.stack_valid_version <- function(value) {
+  if (is.na(value) || !grepl("^[0-9]+([.-][0-9]+)+\\z", value, perl = TRUE)) return(FALSE)
+  # numeric_version() coerces components to integers. An out-of-range
+  # component can otherwise give a warning and an unreliable comparison.
+  !anyNA(suppressWarnings(as.integer(strsplit(value, "[.-]")[[1L]])))
+}
+
 .stack_assess <- function(manifest, metadata) {
   rows <- lapply(seq_len(nrow(manifest)), function(i) {
     m <- manifest[i, , drop = FALSE]
@@ -61,7 +68,7 @@ stack_manifest <- function() {
       status <- "missing"
       action <- "Install the explicit pinned source from stack_install_plan()."
     } else if (isTRUE(actual$invalid) ||
-               !grepl("^[0-9]+([.-][0-9]+)+$", installed) ||
+               !.stack_valid_version(installed) ||
                !identical(.stack_field(actual, "package"), m$package)) {
       status <- "invalid_metadata"
       action <- "Inspect or reinstall the intended package; DESCRIPTION is inconsistent."
@@ -120,8 +127,10 @@ stack_check <- function(lib.loc = .libPaths(), strict = FALSE) {
                "- inspect stack_status() and stack_install_plan()."),
          call. = FALSE)
   }
+  exact <- status$status %in% c("exact_version", "exact_commit")
   list(baseline_ready = baseline_ready, full_stack_ready = full_stack_ready,
-       profile = "development-r4-baseline", status = status)
+       profile = "development-r4-baseline", status = status,
+       baseline_exact = all(exact[status$required]), full_stack_exact = all(exact))
 }
 
 # No commands are executed; even commands=TRUE only formats a reviewable plan.

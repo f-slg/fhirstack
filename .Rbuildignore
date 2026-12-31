@@ -6,3 +6,4 @@
 ^SECURITY\.md$
 ^LICENSE\.md$
 ^data-raw$
+^\.git$

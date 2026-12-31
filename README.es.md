@@ -6,6 +6,57 @@
 
 > **Repositorio de desarrollo, no enviado a CRAN.** La rama principal conserva 0.0.0.9000. La versión propuesta **0.1.0** se ha probado por separado en el [commit exacto ff680e2](https://github.com/f-slg/fhirstack/tree/ff680e2f21cb4a786686018bcb8afc6644953da2). No es un servidor FHIR®, una plataforma clínica certificada ni un instalador automático. La documentación no cambia el código o las versiones ni promueve ramas.
 
+## Prueba local de los siete paquetes
+
+Con esta rama de `fhirstack`, puedes comprobar los paquetes que tienes instalados en R.
+El primer comando muestra los requisitos. El segundo usa datos ficticios y SQLite en memoria.
+
+```r
+library(fhirstack)
+stack_verify_local()
+prueba <- stack_verify_local(run = TRUE)
+prueba$cdm_rows
+prueba$sqlite
+prueba$metadata$status[, c("package", "installed_version", "status")]
+```
+
+La prueba construye un paciente, una consulta y una observación con tres referencias.
+Comprueba las claves de tres tablas de OMOP y los seudónimos de `safe_id()`.
+Repetir la carga en SQLite debe conservar la fila y el registro de la carga.
+Al cambiar la medición de 12 a 13, un disparador temporal impide guardar el registro.
+Se verifica que se recupera el valor 12, que un nuevo intento guarda el 13 y
+que una cuarta línea de JSON incorrecto deja intacto el valor 13.
+Requiere los seis paquetes de la tabla siguiente además de `fhirstack`, `DBI` y `RSQLite`.
+La prueba funciona sin red y no instala paquetes.
+
+`verified_local` confirma estas operaciones. Una instalación local puede carecer del
+identificador del commit de GitHub y aparecer como `unverified_commit`. Para comprobar
+las versiones fijadas, consulta `stack_check()$baseline_exact` y `stack_check()$full_stack_exact`.
+La demostración con los requisitos de la versión de referencia sigue en `stack_demo()`.
+
+### Reproducir las pruebas de desarrollo
+
+`stack_install_plan(commands = TRUE)` muestra los cinco commits de GitHub
+revisados junto con esta rama y la versión más antigua probada de fhirviews
+(0.5.1). Los comandos se muestran para su revisión. Para la lectura estricta
+de JSON, las claves por servidor y el catálogo R4 ampliado se probó
+[fhirviews `2772092f`](https://github.com/f-slg/fhirviews/tree/2772092fa8e075ea5b456e88db337bd081710aec). Varias revisiones de desarrollo declaran la misma
+versión. Comprueba el commit antes de comparar resultados.
+
+Una vez instalados esa revisión y los cinco commits, ejecuta el script
+opcional `data-raw/verify-r4-snapshots.R` desde este repositorio. Usa el archivo
+de ejemplos del mismo commit de fhirviews.
+
+```sh
+Rscript --vanilla data-raw/verify-r4-snapshots.R ../fhirviews/tests/testthat/ejemplos-r4.ndjson.gz
+```
+
+El script reconstruye 139 ejemplos normalizados, añade ocho recursos
+sintéticos y comprueba 147 filas en 143 tablas SQLite. Cada tabla tiene su
+propia transacción. Repetir la carga debe conservar tanto las filas como el
+punto de control. La prueba cubre la proyección de identidades y versiones.
+La validación clínica y las transacciones entre tablas quedan fuera de su alcance.
+
 ## Arquitectura modular
 
 | Proyecto | Responsabilidad |
