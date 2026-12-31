@@ -1,5 +1,7 @@
 # fhirstack 0.0.0.9000 (development)
 
+- Pin the fhirsafe commit with the fixes of the privacy audit of 31 December
+  2026. The commit pinned before had five serious leaks.
 - Pin the five reviewed GitHub companions for the development example.
   Keep fhirviews 0.5.1 as the oldest tested version. Document the separate
   development revision and the optional 143-table offline regression.
