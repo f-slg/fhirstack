@@ -1,3 +1,10 @@
+# fhirstack 0.1.0 (proposed, unreleased)
+
+- Pin fhircore 0.1.0, fhirbuild 0.2.0 and fhiretl 0.2.0, and the current
+  commits of fhirsafe and fhircdm.
+- `stack_verify_local()` accepts the extra columns that fhirbuild 0.2.0 adds to
+  its reference table. It still checks the same four.
+
 # fhirstack 0.0.0.9000 (development)
 
 - Pin the fhirsafe commit with the fixes of the privacy audit of 31 December

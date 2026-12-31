@@ -5,6 +5,17 @@
 Este documento tiene dos partes. La primera anota las comprobaciones hechas al escribir el README
 actual. La segunda conserva íntegro el texto técnico que el README tuvo hasta el commit `c203025`.
 
+## Comprobaciones de la versión 0.1.0
+
+Hechas el 31 de diciembre de 2026 en un solo equipo (Ubuntu Linux, R 4.5.2). La tabla siguiente corresponde a la 0.0.0.9000.
+
+| Comprobación | Resultado |
+|---|---|
+| Los seis paquetes instalados con `stack_install_plan()` en una biblioteca nueva | `full_stack_exact` es `TRUE` |
+| `stack_demo(run = TRUE)` y `stack_verify_local(run = TRUE)` con esa biblioteca | `verified_synthetic` y `verified_local` |
+| `data-raw/verify-r4-snapshots.R` con fhirviews `3a61359b` | 147 filas, 143 tablas, todas las repeticiones sin cambios |
+| `R CMD check --as-cran` | 1 nota: paquete nuevo |
+
 ## Comprobaciones del 31 de diciembre de 2026
 
 Se hicieron en un solo equipo: Ubuntu Linux con R 4.5.2. No sustituyen a las pruebas en Windows o macOS.

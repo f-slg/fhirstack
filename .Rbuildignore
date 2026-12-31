@@ -8,3 +8,4 @@
 ^data-raw$
 ^\.git$
 ^docs$
+^cran-comments\.md$

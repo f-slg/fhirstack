@@ -36,6 +36,7 @@
 
 .stack_check_links <- function(links, keys) {
   # Compare the three edges as a set. Field order in JSON can vary by engine.
+  # fhirbuild may describe each edge with more columns than these four.
   expected <- data.frame(source = keys[c(2L, 3L, 3L)],
                          path = c("subject.reference", "subject.reference", "encounter.reference"),
                          target = keys[c(1L, 1L, 2L)], resolution = "local")
@@ -44,8 +45,8 @@
     row.names(x) <- NULL
     x
   }
-  stopifnot(is.data.frame(links), identical(names(links), names(expected)),
-            identical(ordered(links), ordered(expected)))
+  stopifnot(is.data.frame(links), all(names(expected) %in% names(links)))
+  stopifnot(identical(ordered(links[names(expected)]), ordered(expected)))
 }
 
 .stack_check_resources <- function(resources, keys) {
