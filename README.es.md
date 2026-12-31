@@ -112,12 +112,12 @@ de cargar los paquetes.
 ### Paso 2. Instala fhirstack en su revisión exacta
 
 ```r
-remotes::install_github("f-slg/fhirstack@c203025aac6ab2d2ba5d246a8e3e4d74382c2280",
+remotes::install_github("f-slg/fhirstack@fb5754978fd5cc45a8a9414fb21068506e778566",
                         upgrade = "never")
 ```
 
-Indica el commit. El 31 de diciembre de 2026 la rama `main` era anterior: no
-tenía `stack_verify_local()` y fijaba otros commits.
+Indica el commit. Las revisiones anteriores fijan otros commits, y algunas instalan
+una versión de fhirsafe con fallos graves de privacidad.
 
 ### Paso 3. Mira el plan de los otros seis
 
@@ -668,7 +668,7 @@ seis y define `FHIRSTACK_RUN_INTEGRATION=true` (usa `stack_demo()`) y `FHIRSTACK
 (usa `stack_verify_local()`).
 
 Hay además una prueba amplia y opcional. Necesita la revisión de desarrollo de
-[fhirviews `2772092f`](https://github.com/f-slg/fhirviews/tree/2772092fa8e075ea5b456e88db337bd081710aec),
+[fhirviews `016e58e7`](https://github.com/f-slg/fhirviews/tree/016e58e76aefceccc8623648dcc5727f81ed4320),
 los commits fijados y su archivo de ejemplos. Desde la carpeta de fhirstack:
 
 ```sh

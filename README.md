@@ -112,12 +112,12 @@ before loading the packages.
 ### Step 2. Install fhirstack at its exact revision
 
 ```r
-remotes::install_github("f-slg/fhirstack@c203025aac6ab2d2ba5d246a8e3e4d74382c2280",
+remotes::install_github("f-slg/fhirstack@fb5754978fd5cc45a8a9414fb21068506e778566",
                         upgrade = "never")
 ```
 
-Give the commit. On 31 December 2026 the `main` branch was older: it did not have
-`stack_verify_local()` and it pinned other commits.
+Give the commit. Earlier revisions pin other commits, and some of them install a
+version of fhirsafe with serious privacy failures.
 
 ### Step 3. Look at the plan for the other six
 
@@ -665,7 +665,7 @@ set `FHIRSTACK_RUN_INTEGRATION=true` (uses `stack_demo()`) and `FHIRSTACK_VERIFY
 `stack_verify_local()`).
 
 There is also a broad, optional test. It needs the development revision of
-[fhirviews `2772092f`](https://github.com/f-slg/fhirviews/tree/2772092fa8e075ea5b456e88db337bd081710aec),
+[fhirviews `016e58e7`](https://github.com/f-slg/fhirviews/tree/016e58e76aefceccc8623648dcc5727f81ed4320),
 the pinned commits and its example file. From the fhirstack folder:
 
 ```sh
