@@ -17,6 +17,7 @@ export DEBIAN_FRONTEND=noninteractive DOWNLOAD_STATIC_LIBV8=1 MAKEFLAGS=-j4
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends libcurl4-openssl-dev libssl-dev >/dev/null
 mkdir -p /tmp/w && cp -r /src/. /tmp/w && cd /tmp/w
+Rscript -e 'm <- setdiff(c("remotes", "DBI", "RSQLite"), rownames(installed.packages())); if (length(m)) install.packages(m, quiet = TRUE)'
 R CMD build fhirstack
 R CMD check --no-manual fhirstack_*.tar.gz
 # The same rule as GitHub: a warning is a failure.
@@ -24,8 +25,6 @@ R CMD check --no-manual fhirstack_*.tar.gz
 # The seven packages together, at their pinned versions, only with current R.
 Rscript -e 'quit(status = getRversion() < "4.2")' || exit 0
 Rscript - <<'R'
-missing <- setdiff(c("remotes", "DBI", "RSQLite"), rownames(installed.packages()))
-if (length(missing)) install.packages(missing, quiet = TRUE)
 install.packages(Sys.glob("fhirstack_*.tar.gz"), repos = NULL, type = "source", quiet = TRUE)
 for (command in fhirstack::stack_install_plan(commands = TRUE)$command) eval(parse(text = command))
 R
