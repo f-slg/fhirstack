@@ -200,6 +200,11 @@ if (identical(Sys.getenv("FHIRSTACK_VERIFY_LOCAL"), "true")) {
   keys <- c("Patient/DEMO-P", "Encounter/DEMO-V", "Observation/DEMO-M")
   check_graph <- fhirstack:::.stack_check_resources
   check_graph(resources, keys)
+  # A protected file has its lines in a random order.
+  for (order in list(c(3L, 1L, 2L), c(2L, 3L, 1L))) check_graph(resources[order], keys)
+  for (bad in list(resources[-3L], resources[c(1L, 2L, 3L, 3L)])) {
+    stopifnot(inherits(try(check_graph(bad, keys), silent = TRUE), "try-error"))
+  }
   wrong <- resources
   wrong[[1L]]$resourceType <- "Practitioner"
   stopifnot(inherits(try(check_graph(wrong, keys), silent = TRUE), "try-error"))

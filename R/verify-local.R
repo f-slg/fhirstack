@@ -53,7 +53,9 @@
   core_identity <- getExportedValue("fhircore", "core_identity")
   core_reference <- getExportedValue("fhircore", "core_reference")
   actual <- vapply(resources, function(x) core_identity(x)[["local_key"]], character(1))
-  stopifnot(identical(actual, keys))
+  # fhirsafe writes the lines in a random order: compare the set, then sort it.
+  stopifnot(length(actual) == length(keys), !anyDuplicated(actual), setequal(actual, keys))
+  resources <- resources[match(keys, actual)]
   links <- list(resources[[2L]][["subject"]], resources[[3L]][["subject"]],
                 resources[[3L]][["encounter"]])
   targets <- vapply(links, function(link) {

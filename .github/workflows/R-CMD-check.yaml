@@ -1,3 +1,6 @@
+# Linux is checked on the maintainer's computer with tools/check-linux.sh
+# (current R and R 4.1, and the seven packages together). GitHub runs Windows
+# and macOS only.
 name: R-CMD-check
 on:
   push:
@@ -16,8 +19,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, r: 'release'}
-          - {os: ubuntu-latest, r: '4.1'}
           - {os: macos-latest, r: 'release'}
           - {os: windows-latest, r: 'release'}
     runs-on: ${{ matrix.os }}

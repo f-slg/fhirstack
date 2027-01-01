@@ -2,6 +2,9 @@
 
 - Pin fhircore 0.1.0, fhirbuild 0.2.0 and fhiretl 0.2.0, and the current
   commits of fhirsafe and fhircdm.
+- Pin the fhirsafe commit that removes or marks what it cannot check.
+  `stack_verify_local()` no longer supposes the order of its lines, which is
+  now random.
 - `stack_verify_local()` accepts the extra columns that fhirbuild 0.2.0 adds to
   its reference table. It still checks the same four.
 

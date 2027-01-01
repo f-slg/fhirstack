@@ -112,7 +112,7 @@ de cargar los paquetes.
 ### Paso 2. Instala fhirstack en su revisión exacta
 
 ```r
-remotes::install_github("f-slg/fhirstack@43d460a54ca158e1a05d6ef4ddcdbddcfb90cc29",
+remotes::install_github("f-slg/fhirstack@987c8c123cc325a7804b310390bad7b4526f66ad",
                         upgrade = "never")
 ```
 
@@ -129,7 +129,7 @@ writeLines(plan$command)
 #> remotes::install_github("f-slg/fhirbuild@677a599cc194d79d0fc883239369af1e5af9817f", upgrade = "never")
 #> remotes::install_github("f-slg/fhiretl@090e570ed6b2907890049d55ca5ad9241077ce0c", upgrade = "never")
 #> remotes::install_github("f-slg/fhircore@0fc87bce11a6898dc70804e25ff5e39578c0e9cd", upgrade = "never")
-#> remotes::install_github("f-slg/fhirsafe@02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120", upgrade = "never")
+#> remotes::install_github("f-slg/fhirsafe@40a5bba55df2322b68e1f9734fad9e6a4e89a764", upgrade = "never")
 #> remotes::install_github("f-slg/fhircdm@ea21a2863db264400bed759661e2879efb0ab4e5", upgrade = "never")
 ```
 
@@ -139,7 +139,7 @@ writeLines(plan$command)
 | fhirbuild | 0.2.0 | [`677a599cc194d79d0fc883239369af1e5af9817f`](https://github.com/f-slg/fhirbuild/tree/677a599cc194d79d0fc883239369af1e5af9817f) |
 | fhiretl | 0.2.0 | [`090e570ed6b2907890049d55ca5ad9241077ce0c`](https://github.com/f-slg/fhiretl/tree/090e570ed6b2907890049d55ca5ad9241077ce0c) |
 | fhircore | 0.1.0 | [`0fc87bce11a6898dc70804e25ff5e39578c0e9cd`](https://github.com/f-slg/fhircore/tree/0fc87bce11a6898dc70804e25ff5e39578c0e9cd) |
-| fhirsafe | 0.1.0.9000 | [`02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120`](https://github.com/f-slg/fhirsafe/tree/02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120) |
+| fhirsafe | 0.1.0.9000 | [`40a5bba55df2322b68e1f9734fad9e6a4e89a764`](https://github.com/f-slg/fhirsafe/tree/40a5bba55df2322b68e1f9734fad9e6a4e89a764) |
 | fhircdm | 0.0.1.9000 | [`ea21a2863db264400bed759661e2879efb0ab4e5`](https://github.com/f-slg/fhircdm/tree/ea21a2863db264400bed759661e2879efb0ab4e5) |
 
 ### Paso 4. Instala los seis
@@ -570,7 +570,7 @@ cat(readLines(archivo), sep = "\n")
 #> "fhirbuild","0.2.0","677a599cc194d79d0fc883239369af1e5af9817f","exact_commit"
 #> "fhiretl","0.2.0","090e570ed6b2907890049d55ca5ad9241077ce0c","exact_commit"
 #> "fhircore","0.1.0","0fc87bce11a6898dc70804e25ff5e39578c0e9cd","exact_commit"
-#> "fhirsafe","0.1.0.9000","02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120","exact_commit"
+#> "fhirsafe","0.1.0.9000","40a5bba55df2322b68e1f9734fad9e6a4e89a764","exact_commit"
 #> "fhircdm","0.0.1.9000","ea21a2863db264400bed759661e2879efb0ab4e5","exact_commit"
 unlink(archivo)
 ```
