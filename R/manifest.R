@@ -14,7 +14,7 @@ stack_manifest <- function() {
             "677a599cc194d79d0fc883239369af1e5af9817f",
             "090e570ed6b2907890049d55ca5ad9241077ce0c",
             "0fc87bce11a6898dc70804e25ff5e39578c0e9cd",
-            "02d1f9d9e303e52771bd4bb3c35d1d65d2ba8120",
+            "40a5bba55df2322b68e1f9734fad9e6a4e89a764",
             "ea21a2863db264400bed759661e2879efb0ab4e5"),
     repository = paste0("https://github.com/f-slg/", package),
     required = c(TRUE, TRUE, TRUE, FALSE, FALSE, FALSE),
